@@ -1,0 +1,1824 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mundo Clics - Explorador Interactivo de Playmobil</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tipografía Inter y Fredoka -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .font-play {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* Scrollbar personalizada para el catálogo izquierdo */
+        .catalog-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .catalog-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 9999px;
+        }
+        .catalog-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .catalog-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Ocultar scrollbar horizontal en las píldoras */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Animaciones de entrada y flotación */
+        @keyframes clickPop {
+            0% { transform: scale(0.86) translateY(14px); opacity: 0.4; }
+            65% { transform: scale(1.03) translateY(-4px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-click-pop {
+            animation: clickPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: floatSlow 3.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen w-screen overflow-hidden flex flex-col select-none">
+
+    <!-- CABECERA SUPERIOR -->
+    <header class="bg-[#0072CE] text-white px-4 py-3 shadow-md flex items-center justify-between shrink-0 z-20">
+        <div class="flex items-center gap-3">
+            <!-- Icono sonrisa clásica Playmobil -->
+            <div class="w-10 h-10 rounded-full bg-[#FFCC99] border-2 border-white flex flex-col items-center justify-center shadow-inner shrink-0">
+                <div class="flex gap-2 mb-0.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
+                </div>
+                <div class="w-4 h-2 border-b-2 border-slate-900 rounded-b-full"></div>
+            </div>
+            <div>
+                <h1 class="font-play text-xl sm:text-2xl font-bold tracking-wide leading-none flex items-center gap-2">
+                    MUNDO CLICS
+                    <span id="totalBadge" class="hidden sm:inline-block text-xs font-sans font-semibold bg-white/20 px-2.5 py-0.5 rounded-full">73 Muñecos</span>
+                </h1>
+                <p class="text-xs text-blue-100 mt-0.5">Selecciona una cabeza en el catálogo para ver el clic completo</p>
+            </div>
+        </div>
+
+        <button id="randomBtn" class="bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-900 font-play font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer">
+            <span>🎲</span>
+            <span>¡Sorpréndeme!</span>
+        </button>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL DIVIDIDO EN DOS MITADES -->
+    <main class="flex-1 flex flex-col md:flex-row overflow-hidden">
+
+        <!-- MITAD IZQUIERDA: CATÁLOGO DE CABEZAS CON SCROLL -->
+        <section class="w-full md:w-1/2 h-[52%] md:h-full bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col overflow-hidden">
+            
+            <!-- Barra de búsqueda y píldoras de navegación rápida -->
+            <div class="p-3 sm:p-4 bg-slate-50/90 border-b border-slate-200 shrink-0 space-y-2.5">
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-3 flex items-center text-slate-400 pointer-events-none">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/>
+                        </svg>
+                    </span>
+                    <input 
+                        id="searchInput" 
+                        type="text" 
+                        placeholder="Buscar por nombre, profesión o accesorio (ej. bebé, futbolista, dragón...)" 
+                        class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0072CE] focus:border-transparent transition"
+                    >
+                    <button id="clearSearchBtn" class="hidden absolute inset-y-0 right-2.5 flex items-center text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer">✕</button>
+                </div>
+
+                <!-- Píldoras de salto rápido por categoría -->
+                <div id="categoryPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-xs">
+                    <!-- Inyectado dinámicamente -->
+                </div>
+            </div>
+
+            <!-- Área desplazable con los bloques de categorías y botones de cabezas -->
+            <div id="catalogContainer" class="flex-1 overflow-y-auto catalog-scroll p-3 sm:p-5 space-y-7">
+                <!-- Los 6 bloques de 10 cabezas se generan dinámicamente -->
+            </div>
+        </section>
+
+        <!-- MITAD DERECHA: MUÑECO SELECCIONADO DE CUERPO COMPLETO -->
+        <section id="showcaseSection" class="w-full md:w-1/2 h-[48%] md:h-full bg-gradient-to-b from-sky-50 via-blue-50/70 to-slate-100 flex flex-col justify-between relative overflow-hidden transition-colors duration-500">
+            
+            <!-- Barra superior de herramientas de vitrina -->
+            <div class="p-3 sm:p-4 flex items-center justify-between gap-2 z-10">
+                <span id="detailCategory" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/90 text-[#0072CE] shadow-sm border border-blue-100">
+                    Profesiones
+                </span>
+
+                <div class="flex items-center gap-1.5 bg-white/90 backdrop-blur-sm p-1 rounded-2xl shadow-sm border border-slate-200/80">
+                    <!-- Botón Voltear -->
+                    <button id="flipBtn" title="Voltear figura" class="p-1.5 rounded-xl hover:bg-blue-50 text-slate-700 hover:text-[#0072CE] transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>
+                        </svg>
+                    </button>
+
+                    <!-- Botón Zoom (1x, 1.25x, 1.5x) -->
+                    <button id="zoomBtn" title="Nivel de Zoom (1x / 1.25x / 1.5x)" class="px-2.5 py-1.5 rounded-xl hover:bg-blue-50 text-slate-700 hover:text-[#0072CE] transition cursor-pointer flex items-center gap-1 text-xs font-bold">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/>
+                        </svg>
+                        <span id="zoomLabel">1x</span>
+                    </button>
+
+                    <div class="h-4 w-[1px] bg-slate-200 mx-0.5"></div>
+
+                    <!-- Selector de fondo de escenario -->
+                    <button data-bg="white" title="Vitrina Blanca" class="bg-swatch w-5 h-5 rounded-full bg-white border border-slate-300 cursor-pointer transition-transform hover:scale-110"></button>
+                    <button data-bg="sky" title="Estudio Azul" class="bg-swatch w-5 h-5 rounded-full bg-sky-200 border-2 border-[#0072CE] scale-110 cursor-pointer transition-transform hover:scale-110"></button>
+                    <button data-bg="mint" title="Parque Verde" class="bg-swatch w-5 h-5 rounded-full bg-emerald-200 border border-slate-300 cursor-pointer transition-transform hover:scale-110"></button>
+                    <button data-bg="night" title="Escenario Nocturno" class="bg-swatch w-5 h-5 rounded-full bg-slate-800 border border-slate-400 cursor-pointer transition-transform hover:scale-110"></button>
+                </div>
+            </div>
+
+            <!-- Escenario Central con el Muñeco de Cuerpo Completo -->
+            <div class="flex-1 flex items-center justify-center relative px-4 overflow-hidden">
+                <!-- Halo decorativo detrás del muñeco -->
+                <div id="stageHalo" class="w-56 h-56 sm:w-72 sm:h-72 rounded-full bg-white/70 blur-xl absolute pointer-events-none transition-colors duration-500"></div>
+                
+                <!-- Contenedor animado del SVG completo -->
+                <div id="figureStage" class="relative z-10 flex flex-col items-center justify-center transition-transform duration-300 ease-out">
+                    <div id="figureWrapper" class="animate-float flex flex-col items-center">
+                        <div id="fullBodyContainer" class="w-48 h-64 sm:w-64 sm:h-96 flex items-end justify-center drop-shadow-xl">
+                            <!-- SVG de cuerpo completo se inyecta aquí -->
+                        </div>
+                        <!-- Peana Circular Estilo Playmobil -->
+                        <div class="relative -mt-2 flex flex-col items-center pointer-events-none">
+                            <div class="w-36 sm:w-48 h-5 rounded-[100%] bg-gradient-to-b from-slate-200 to-slate-300 border-2 border-white shadow-md"></div>
+                            <div class="w-32 sm:w-44 h-3 bg-slate-900/15 rounded-[100%] blur-[3px] -mt-1.5"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tarjeta Inferior de Información del Personaje -->
+            <div class="p-3 sm:p-5 z-10">
+                <div class="bg-white/95 backdrop-blur-md rounded-2xl p-3.5 sm:p-4 shadow-lg border border-slate-200/80 max-w-lg mx-auto">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h2 id="detailName" class="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">Bombero Rescatista</h2>
+                                <span id="detailAge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">Adulto (100%)</span>
+                            </div>
+                            <p id="detailAccessory" class="text-xs font-semibold text-[#0072CE] mt-0.5">Accesorio: Casco con visor y hacha de rescate</p>
+                        </div>
+                        <span id="detailCode" class="text-xs font-mono bg-slate-100 text-slate-500 px-2 py-1 rounded-lg border border-slate-200 shrink-0">#PM-01</span>
+                    </div>
+                    <p id="detailDesc" class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+                        Siempre listo para acudir a cualquier emergencia con su equipo ignífugo de alta visibilidad y casco protector.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /**
+         * BASE DE DATOS DE 60 MUÑECOS CLICS DE PLAYMOBIL
+         * 6 Categorías × 10 Personajes únicos = 60 Clics con escalas realistas (adult, senior, child, baby).
+         */
+        const CLICK_CHARACTERS = [
+            // =========================================================================
+            // 1. PROFESIONES (10 personajes)
+            // =========================================================================
+            {
+                id: 'prof_bombero', code: '#PM-01', name: 'Bombero Rescatista', category: 'Profesiones', scale: 'adult',
+                accessory: 'Casco con visor abatible y hacha de rescate',
+                desc: 'Equipado con chaqueta ignífuga reflectante y casco protector para apagar incendios y realizar rescates.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#5C3A21', hat: 'firefighter', hatColor: '#FACC15', eyes: 'classic', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#1E293B', torsoDetail: 'firefighter_stripes', collarColor: '#FACC15', armColor: '#1E293B', handColor: '#FACC15', legColor: '#1E293B', bootColor: '#0F172A', beltColor: '#FACC15', prop: 'axe' }
+            },
+            {
+                id: 'prof_policia', code: '#PM-02', name: 'Agente de Policía', category: 'Profesiones', scale: 'adult',
+                accessory: 'Gorra policial, gafas de sol y señal de alto',
+                desc: 'Mantiene la seguridad vial y el orden en la ciudad Playmobil con su uniforme azul marino.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#2B1B17', hat: 'police_cap', hatColor: '#1E3A8A', eyes: 'sunglasses', mouth: 'smile', facialHair: 'mustache' },
+                body: { torsoColor: '#2563EB', torsoDetail: 'police_badge', collarColor: '#1E3A8A', armColor: '#2563EB', handColor: '#FFCC99', legColor: '#1E3A8A', bootColor: '#0F172A', beltColor: '#0F172A', prop: 'stop_sign' }
+            },
+            {
+                id: 'prof_medica', code: '#PM-03', name: 'Médica Cirujana', category: 'Profesiones', scale: 'adult',
+                accessory: 'Gorro quirúrgico, estetoscopio y carpeta clínica',
+                desc: 'Especialista del Hospital Infantil. Atiende a cada paciente con su estetoscopio y historial médico.',
+                head: { skin: '#F5CBA7', hairType: 'bun', hairColor: '#8D5524', hat: 'surgical_cap', hatColor: '#2DD4BF', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#FFFFFF', torsoDetail: 'doctor_coat', collarColor: '#2DD4BF', armColor: '#FFFFFF', handColor: '#F5CBA7', legColor: '#2DD4BF', bootColor: '#FFFFFF', beltColor: '#CBD5E1', prop: 'clipboard' }
+            },
+            {
+                id: 'prof_astronauta', code: '#PM-04', name: 'Astronauta Espacial', category: 'Profesiones', scale: 'adult',
+                accessory: 'Casco espacial presurizado y bandera de misión',
+                desc: 'Explora la Luna y estaciones orbitales con su traje espacial blanco de alta tecnología.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#D97706', hat: 'astronaut', hatColor: '#F8FAFC', eyes: 'classic', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#F8FAFC', torsoDetail: 'astronaut_pack', collarColor: '#0072CE', armColor: '#F8FAFC', handColor: '#94A3B8', legColor: '#F8FAFC', bootColor: '#475569', beltColor: '#0072CE', prop: 'flag' }
+            },
+            {
+                id: 'prof_chef', code: '#PM-05', name: 'Chef Pastelero', category: 'Profesiones', scale: 'adult',
+                accessory: 'Gorro alto de cocinero y sartén gourmet',
+                desc: 'Maestro de la cocina creativa que prepara deliciosos platos y postres en su restaurante.',
+                head: { skin: '#FFCC99', hairType: 'curly', hairColor: '#4A2C2A', hat: 'chef_hat', hatColor: '#FFFFFF', eyes: 'classic', mouth: 'smile', facialHair: 'fancy_mustache' },
+                body: { torsoColor: '#FFFFFF', torsoDetail: 'chef_buttons', collarColor: '#EF4444', armColor: '#FFFFFF', handColor: '#FFCC99', legColor: '#1E293B', bootColor: '#0F172A', beltColor: '#EF4444', prop: 'pan' }
+            },
+            {
+                id: 'prof_veterinaria', code: '#PM-06', name: 'Veterinaria de Clínica', category: 'Profesiones', scale: 'adult',
+                accessory: 'Bata verde clínica, estetoscopio y biberón para mascotas',
+                desc: 'Cuida de cachorros, gatitos y animales de granja con enorme cariño y dedicación.',
+                head: { skin: '#FFE0BD', hairType: 'ponytail', hairColor: '#B45309', hat: 'none', hatColor: 'none', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#10B981', torsoDetail: 'doctor_coat', collarColor: '#FFFFFF', armColor: '#10B981', handColor: '#FFE0BD', legColor: '#065F46', bootColor: '#FFFFFF', beltColor: '#A7F3D0', prop: 'pet_bottle' }
+            },
+            {
+                id: 'prof_piloto', code: '#PM-07', name: 'Piloto de Aerolínea', category: 'Profesiones', scale: 'adult',
+                accessory: 'Gorra de comandante con alas doradas y maletín de vuelo',
+                desc: 'Comandante de vuelos internacionales con uniforme de gala azul oscuro e insignias doradas.',
+                head: { skin: '#F1C27D', hairType: 'short', hairColor: '#1E293B', hat: 'pilot_cap', hatColor: '#0F172A', eyes: 'classic', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#0F172A', torsoDetail: 'pilot_stripes', collarColor: '#FFFFFF', armColor: '#0F172A', handColor: '#F1C27D', legColor: '#0F172A', bootColor: '#020617', beltColor: '#FACC15', prop: 'briefcase' }
+            },
+            {
+                id: 'prof_arquitecto', code: '#PM-08', name: 'Arquitecto de Obra', category: 'Profesiones', scale: 'adult',
+                accessory: 'Casco blanco de seguridad y planos enrollados',
+                desc: 'Supervisa la construcción de puentes y rascacielos con su chaleco reflectante y sus planos.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#78350F', hat: 'hard_hat', hatColor: '#FFFFFF', eyes: 'glasses', mouth: 'smile', facialHair: 'beard_trim' },
+                body: { torsoColor: '#F97316', torsoDetail: 'vest_stripes', collarColor: '#38BDF8', armColor: '#38BDF8', handColor: '#FFCC99', legColor: '#1E3A8A', bootColor: '#78350F', beltColor: '#451A03', prop: 'blueprints' }
+            },
+            {
+                id: 'prof_pintora', code: '#PM-09', name: 'Pintora Artista', category: 'Profesiones', scale: 'adult',
+                accessory: 'Boina roja francesa y paleta de acuarelas',
+                desc: 'Crea obras llenas de color en su estudio artístico con su boina clásica y camiseta marinera.',
+                head: { skin: '#F5CBA7', hairType: 'bob', hairColor: '#9A3412', hat: 'beret', hatColor: '#DC2626', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#FFFFFF', torsoDetail: 'artist_stripes', collarColor: '#DC2626', armColor: '#FFFFFF', handColor: '#F5CBA7', legColor: '#334155', bootColor: '#78350F', beltColor: '#DC2626', prop: 'palette' }
+            },
+            {
+                id: 'prof_mecanico', code: '#PM-10', name: 'Mecánico de Taller', category: 'Profesiones', scale: 'adult',
+                accessory: 'Gorra de taller azul y llave inglesa cromada',
+                desc: 'Pone a punto coches de carreras y camiones en el taller municipal con su mono de trabajo.',
+                head: { skin: '#D2996C', hairType: 'short', hairColor: '#1E293B', hat: 'cap', hatColor: '#1D4ED8', eyes: 'classic', mouth: 'smile', facialHair: 'mustache' },
+                body: { torsoColor: '#1D4ED8', torsoDetail: 'overalls', collarColor: '#EF4444', armColor: '#EF4444', handColor: '#334155', legColor: '#1D4ED8', bootColor: '#0F172A', beltColor: '#0F172A', prop: 'wrench' }
+            },
+            {
+                id: 'prof_musico', code: '#PM-61', name: 'Músico de Orquesta', category: 'Profesiones', scale: 'adult',
+                accessory: 'Frac de gala con pajarita y violín clásico',
+                desc: 'Interpreta sinfonías y conciertos clásicos en el gran teatro de la ciudad.',
+                head: { skin: '#FFE0BD', hairType: 'curly', hairColor: '#451A03', hat: 'none', hatColor: 'none', eyes: 'classic', mouth: 'smile', facialHair: 'fancy_mustache' },
+                body: { torsoColor: '#0F172A', torsoDetail: 'groom_tux', collarColor: '#FFFFFF', armColor: '#0F172A', handColor: '#FFE0BD', legColor: '#0F172A', bootColor: '#020617', beltColor: '#0F172A', prop: 'violin' }
+            },
+            {
+                id: 'prof_reportero', code: '#PM-62', name: 'Reportero Aventurero', category: 'Profesiones', scale: 'adult',
+                accessory: 'Chaleco de prensa, micrófono y cámara de reportaje',
+                desc: 'Viaja a los rincones más remotos del planeta para retransmitir noticias y documentales.',
+                head: { skin: '#F1C27D', hairType: 'short', hairColor: '#78350F', hat: 'safari', hatColor: '#D6D3D1', eyes: 'classic', mouth: 'smile', facialHair: 'beard_trim' },
+                body: { torsoColor: '#D97706', torsoDetail: 'safari_pockets', collarColor: '#FFFFFF', armColor: '#F1C27D', handColor: '#F1C27D', legColor: '#475569', bootColor: '#451A03', beltColor: '#451A03', prop: 'microphone' }
+            },
+            {
+                id: 'prof_torero', code: '#PM-63', name: 'Torero de Gala', category: 'Profesiones', scale: 'adult',
+                accessory: 'Montera tradicional, traje de luces y capote',
+                desc: 'Viste un vistoso traje de luces bordado en oro y porta su capote en el ruedo.',
+                head: { skin: '#E0AC69', hairType: 'short', hairColor: '#0F172A', hat: 'montera', hatColor: '#0F172A', eyes: 'classic', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#DC2626', torsoDetail: 'torero_suit', collarColor: '#FFFFFF', armColor: '#DC2626', handColor: '#E0AC69', legColor: '#DC2626', bootColor: '#0F172A', beltColor: '#FACC15', prop: 'cape_prop' }
+            },
+            {
+                id: 'prof_profesor', code: '#PM-64', name: 'Profesor de Escuela', category: 'Profesiones', scale: 'adult',
+                accessory: 'Gafas de lectura, pajarita y libro de ciencias',
+                desc: 'Enseña matemáticas, historia y ciencias naturales en el aula del colegio Playmobil.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#5C3A21', hat: 'none', hatColor: 'none', eyes: 'glasses', mouth: 'smile', facialHair: 'beard_trim' },
+                body: { torsoColor: '#78350F', torsoDetail: 'grandpa_vest', collarColor: '#FFFFFF', armColor: '#78350F', handColor: '#FFCC99', legColor: '#334155', bootColor: '#451A03', beltColor: '#451A03', prop: 'school_book' }
+            },
+            {
+                id: 'prof_fontanero', code: '#PM-65', name: 'Fontanero Instalador', category: 'Profesiones', scale: 'adult',
+                accessory: 'Gorra roja, peto azul y llave grifa de tuberías',
+                desc: 'Repara fugas y monta tuberías en tiempo récord con su caja de herramientas.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#451A03', hat: 'cap', hatColor: '#DC2626', eyes: 'classic', mouth: 'smile', facialHair: 'mustache' },
+                body: { torsoColor: '#2563EB', torsoDetail: 'overalls', collarColor: '#DC2626', armColor: '#DC2626', handColor: '#FFCC99', legColor: '#2563EB', bootColor: '#451A03', beltColor: '#0F172A', prop: 'pipe_wrench' }
+            },
+            {
+                id: 'prof_minero', code: '#PM-66', name: 'Minero Subterráneo', category: 'Profesiones', scale: 'adult',
+                accessory: 'Casco con linterna frontal y pico de excavación',
+                desc: 'Explora galerías subterráneas en busca de minerales y gemas brillantes.',
+                head: { skin: '#D2996C', hairType: 'short', hairColor: '#1E293B', hat: 'miner_helmet', hatColor: '#FACC15', eyes: 'classic', mouth: 'smile', facialHair: 'beard_trim' },
+                body: { torsoColor: '#475569', torsoDetail: 'vest_stripes', collarColor: '#F97316', armColor: '#334155', handColor: '#334155', legColor: '#1E293B', bootColor: '#0F172A', beltColor: '#78350F', prop: 'pickaxe' }
+            },
+            {
+                id: 'prof_soldado', code: '#PM-67', name: 'Soldado de Campaña', category: 'Profesiones', scale: 'adult',
+                accessory: 'Boina verde de unidad y prismáticos tácticos',
+                desc: 'Realiza maniobras de reconocimiento y misiones de rescate en terreno difícil.',
+                head: { skin: '#F1C27D', hairType: 'short', hairColor: '#2B1B17', hat: 'beret', hatColor: '#15803D', eyes: 'focused', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#3F6212', torsoDetail: 'camo_uniform', collarColor: '#14532D', armColor: '#3F6212', handColor: '#F1C27D', legColor: '#365314', bootColor: '#0F172A', beltColor: '#14532D', prop: 'binoculars' }
+            },
+            {
+                id: 'prof_barrendero', code: '#PM-68', name: 'Barrendero Municipal', category: 'Profesiones', scale: 'adult',
+                accessory: 'Uniforme reflectante naranja y escoba urbana',
+                desc: 'Mantiene limpias y relucientes todas las calles, plazas y parques de la ciudad.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#78350F', hat: 'cap', hatColor: '#F97316', eyes: 'classic', mouth: 'smile', facialHair: 'mustache' },
+                body: { torsoColor: '#F97316', torsoDetail: 'vest_stripes', collarColor: '#1E293B', armColor: '#F97316', handColor: '#FFCC99', legColor: '#1E293B', bootColor: '#0F172A', beltColor: '#0F172A', prop: 'broom' }
+            },
+            {
+                id: 'prof_conductor_bus', code: '#PM-69', name: 'Conductor de Autobús', category: 'Profesiones', scale: 'adult',
+                accessory: 'Gorra de transporte público y volante de autobús',
+                desc: 'Conduce el autobús urbano de dos pisos llevando a los pasajeros puntual a cada parada.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#451A03', hat: 'pilot_cap', hatColor: '#0284C7', eyes: 'classic', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#38BDF8', torsoDetail: 'pilot_stripes', collarColor: '#1E3A8A', armColor: '#38BDF8', handColor: '#FFCC99', legColor: '#1E3A8A', bootColor: '#0F172A', beltColor: '#0F172A', prop: 'steering_wheel' }
+            },
+
+            // =========================================================================
+            // 2. PERSONAJES DE FANTASÍA (12 personajes)
+            // =========================================================================
+            // 2. PERSONAJES DE FANTASÍA (10 personajes)
+            // =========================================================================
+            {
+                id: 'fant_caballero', code: '#PM-11', name: 'Caballero Medieval', category: 'Personajes de Fantasía', scale: 'adult',
+                accessory: 'Yelmo con penacho rojo, escudo real y espada',
+                desc: 'Valiente defensor de la Fortaleza del León Dorado en los grandes torneos del reino.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#78350F', hat: 'knight_helmet', hatColor: '#94A3B8', eyes: 'classic', mouth: 'smile', facialHair: 'beard_trim' },
+                body: { torsoColor: '#DC2626', torsoDetail: 'knight_crest', collarColor: '#94A3B8', armColor: '#94A3B8', handColor: '#64748B', legColor: '#64748B', bootColor: '#334155', beltColor: '#78350F', prop: 'sword_shield' }
+            },
+            {
+                id: 'fant_hada', code: '#PM-12', name: 'Hada del Bosque', category: 'Personajes de Fantasía', scale: 'adult',
+                accessory: 'Corona floral, alas translúcidas y varita estelar',
+                desc: 'Guardián de los claros encantados y las flores luminosas con su magia de polvo de estrellas.',
+                head: { skin: '#FFE0BD', hairType: 'long_wavy', hairColor: '#F472B6', hat: 'flower_crown', hatColor: '#EC4899', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#EC4899', torsoDetail: 'fairy_dress', collarColor: '#FBCFE8', armColor: '#FFE0BD', handColor: '#FFE0BD', legColor: '#FFE0BD', bootColor: '#DB2777', beltColor: '#A7F3D0', backWings: 'fairy', prop: 'wand' }
+            },
+            {
+                id: 'fant_mago', code: '#PM-13', name: 'Mago Arcano', category: 'Personajes de Fantasía', scale: 'adult',
+                accessory: 'Sombrero cónico estrellado y báculo de cristal',
+                desc: 'Sabio hechicero de la Torre Astral capaz de conjurar luz y proteger los antiguos grimorios.',
+                head: { skin: '#FFCC99', hairType: 'long_white', hairColor: '#E2E8F0', hat: 'wizard', hatColor: '#1D4ED8', eyes: 'classic', mouth: 'smile', facialHair: 'wizard_beard' },
+                body: { torsoColor: '#1D4ED8', torsoDetail: 'wizard_stars', collarColor: '#FACC15', armColor: '#1D4ED8', handColor: '#FFCC99', legColor: '#1E3A8A', bootColor: '#78350F', beltColor: '#FACC15', prop: 'staff' }
+            },
+            {
+                id: 'fant_princesa', code: '#PM-14', name: 'Princesa Real', category: 'Personajes de Fantasía', scale: 'adult',
+                accessory: 'Tiara real con rubí y abanico de gala',
+                desc: 'Anfitriona de los bailes reales en el Palacio de Cristal con su vestido azul celeste.',
+                head: { skin: '#FFE0BD', hairType: 'princess_updo', hairColor: '#FACC15', hat: 'tiara', hatColor: '#F59E0B', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#38BDF8', torsoDetail: 'princess_gown', collarColor: '#FFFFFF', armColor: '#FFE0BD', handColor: '#FFE0BD', legColor: '#38BDF8', bootColor: '#0284C7', beltColor: '#FACC15', prop: 'fan' }
+            },
+            {
+                id: 'fant_dragon', code: '#PM-15', name: 'Guerrero Dragón', category: 'Personajes de Fantasía', scale: 'adult',
+                accessory: 'Yelmo dracónico, alas de fuego y alabarda',
+                desc: 'Caballero legendario de la Orden del Dragón Carmesí que surca los cielos volcánicos.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#1E293B', hat: 'dragon_helm', hatColor: '#991B1B', eyes: 'focused', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#7F1D1D', torsoDetail: 'dragon_scales', collarColor: '#F59E0B', armColor: '#991B1B', handColor: '#450A0A', legColor: '#450A0A', bootColor: '#1E293B', beltColor: '#F59E0B', backWings: 'dragon', prop: 'halberd' }
+            },
+            {
+                id: 'fant_elfo', code: '#PM-16', name: 'Elfo Arquero', category: 'Personajes de Fantasía', scale: 'adult',
+                accessory: 'Capucha élfica esmeralda y arco largo dorado',
+                desc: 'Certero explorador de los bosques élficos que nunca falla un disparo con su arco.',
+                head: { skin: '#FFE0BD', hairType: 'long_blonde', hairColor: '#FDE047', hat: 'elf_hood', hatColor: '#059669', eyes: 'classic', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#059669', torsoDetail: 'elf_tunic', collarColor: '#FACC15', armColor: '#047857', handColor: '#78350F', legColor: '#064E3B', bootColor: '#78350F', beltColor: '#78350F', prop: 'bow' }
+            },
+            {
+                id: 'fant_bruja', code: '#PM-17', name: 'Bruja Hechicera', category: 'Personajes de Fantasía', scale: 'adult',
+                accessory: 'Sombrero puntiagudo violeta y escoba voladora',
+                desc: 'Prepara pociones burbujeantes en su caldero y vuela bajo la luna llena en su escoba.',
+                head: { skin: '#E2E8F0', hairType: 'long_dark', hairColor: '#4C1D95', hat: 'witch_hat', hatColor: '#581C87', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#581C87', torsoDetail: 'witch_lace', collarColor: '#A855F7', armColor: '#581C87', handColor: '#E2E8F0', legColor: '#3B0764', bootColor: '#0F172A', beltColor: '#FACC15', prop: 'broom' }
+            },
+            {
+                id: 'fant_triton', code: '#PM-18', name: 'Tritón de los Mares', category: 'Personajes de Fantasía', scale: 'adult',
+                accessory: 'Corona de coral dorado y tridente oceánico',
+                desc: 'Protector de los arrecifes submarinos y las perlas mágicas del reino de Atlántida.',
+                head: { skin: '#FFCC99', hairType: 'long_wavy', hairColor: '#06B6D4', hat: 'coral_crown', hatColor: '#FACC15', eyes: 'classic', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#FFCC99', torsoDetail: 'merman_abs', collarColor: '#06B6D4', armColor: '#FFCC99', handColor: '#FFCC99', legColor: '#0891B2', bootColor: '#14B8A6', beltColor: '#FACC15', prop: 'trident' }
+            },
+            {
+                id: 'fant_genio', code: '#PM-19', name: 'Genio de la Lámpara', category: 'Personajes de Fantasía', scale: 'adult',
+                accessory: 'Turbante con joya rubí y lámpara maravillosa',
+                desc: 'Concede tres deseos mágicos a quien frote su lámpara dorada en las dunas del desierto.',
+                head: { skin: '#38BDF8', hairType: 'none', hairColor: '#000000', hat: 'turban', hatColor: '#FFFFFF', eyes: 'classic', mouth: 'smile', facialHair: 'fancy_mustache' },
+                body: { torsoColor: '#38BDF8', torsoDetail: 'genie_vest', collarColor: '#FACC15', armColor: '#38BDF8', handColor: '#38BDF8', legColor: '#0284C7', bootColor: '#FACC15', beltColor: '#DC2626', prop: 'magic_lamp' }
+            },
+            {
+                id: 'fant_unicornio', code: '#PM-20', name: 'Caballero Unicornio', category: 'Personajes de Fantasía', scale: 'adult',
+                accessory: 'Casco con cuerno arcoíris y cetro luminoso',
+                desc: 'Guardián del Reino Arcoíris con armadura nacarada y el poder de la amistad.',
+                head: { skin: '#FFE0BD', hairType: 'long_wavy', hairColor: '#C084FC', hat: 'unicorn_helm', hatColor: '#FFFFFF', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#F8FAFC', torsoDetail: 'unicorn_crest', collarColor: '#F472B6', armColor: '#E9D5FF', handColor: '#FFFFFF', legColor: '#F8FAFC', bootColor: '#C084FC', beltColor: '#FACC15', prop: 'wand' }
+            },
+            {
+                id: 'fant_demonio', code: '#PM-70', name: 'Demonio del Inframundo', category: 'Personajes de Fantasía', scale: 'adult',
+                accessory: 'Cuernos oscuros, alas de murciélago y tridente ígneo',
+                desc: 'Señor de las cavernas volcánicas con piel carmesí y tridente de llamas.',
+                head: { skin: '#DC2626', hairType: 'short', hairColor: '#0F172A', hat: 'demon_horns', hatColor: '#1E293B', eyes: 'focused', mouth: 'smile', facialHair: 'beard_trim' },
+                body: { torsoColor: '#991B1B', torsoDetail: 'dragon_scales', collarColor: '#0F172A', armColor: '#DC2626', handColor: '#DC2626', legColor: '#1E293B', bootColor: '#0F172A', beltColor: '#FACC15', backWings: 'dragon', prop: 'trident' }
+            },
+            {
+                id: 'fant_ogro', code: '#PM-71', name: 'Ogro del Pantano', category: 'Personajes de Fantasía', scale: 'adult',
+                accessory: 'Túnica rústica de cuero y gran garrote de madera',
+                desc: 'Gigante verde bonachón que habita en las colinas musgosas del bosque encantado.',
+                head: { skin: '#65A30D', hairType: 'none', hairColor: '#000000', hat: 'ogre_ears', hatColor: '#65A30D', eyes: 'classic', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#78350F', torsoDetail: 'viking_fur', collarColor: '#FEF3C7', armColor: '#65A30D', handColor: '#65A30D', legColor: '#451A03', bootColor: '#1E293B', beltColor: '#451A03', prop: 'club' }
+            },
+
+            // =========================================================================
+            // 3. AVENTURA E HISTORIA (10 personajes)
+            // =========================================================================
+            {
+                id: 'hist_pirata', code: '#PM-21', name: 'Pirata Capitán', category: 'Aventura e Historia', scale: 'adult',
+                accessory: 'Sombrero tricornio, parche en el ojo y sable',
+                desc: 'Capitán del galeón pirata que surca los siete mares buscando islas del tesoro.',
+                head: { skin: '#F1C27D', hairType: 'long_dark', hairColor: '#1E293B', hat: 'pirate_hat', hatColor: '#1E293B', eyes: 'eyepatch', mouth: 'smile', facialHair: 'pirate_beard' },
+                body: { torsoColor: '#B91C1C', torsoDetail: 'pirate_coat', collarColor: '#FFFFFF', armColor: '#B91C1C', handColor: '#F1C27D', legColor: '#1E293B', bootColor: '#451A03', beltColor: '#FACC15', prop: 'cutlass' }
+            },
+            {
+                id: 'hist_exploradora', code: '#PM-22', name: 'Exploradora de la Selva', category: 'Aventura e Historia', scale: 'adult',
+                accessory: 'Sombrero salacot, prismáticos y lupa de campo',
+                desc: 'Investiga templos ocultos y fauna exótica en las expediciones tropicales.',
+                head: { skin: '#F5CBA7', hairType: 'ponytail', hairColor: '#9A3412', hat: 'safari', hatColor: '#E7E5E4', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#D97706', torsoDetail: 'safari_pockets', collarColor: '#78350F', armColor: '#F5CBA7', handColor: '#F5CBA7', legColor: '#78350F', bootColor: '#451A03', beltColor: '#451A03', prop: 'magnifier' }
+            },
+            {
+                id: 'hist_faraon', code: '#PM-23', name: 'Faraón Egipcio', category: 'Aventura e Historia', scale: 'adult',
+                accessory: 'Tocado Nemes dorado y cetro real egipcio',
+                desc: 'Gobernante del Antiguo Egipto con su tocado azul y oro y su cetro ceremonial.',
+                head: { skin: '#E0AC69', hairType: 'none', hairColor: '#000000', hat: 'pharaoh', hatColor: '#FACC15', eyes: 'egyptian', mouth: 'smile', facialHair: 'pharaoh_beard' },
+                body: { torsoColor: '#E0AC69', torsoDetail: 'pharaoh_collar', collarColor: '#0072CE', armColor: '#E0AC69', handColor: '#E0AC69', legColor: '#FFFFFF', bootColor: '#D97706', beltColor: '#FACC15', prop: 'scepter' }
+            },
+            {
+                id: 'hist_vikingo', code: '#PM-24', name: 'Guerrero Vikingo', category: 'Aventura e Historia', scale: 'adult',
+                accessory: 'Casco con cuernos y gran hacha nórdica doble',
+                desc: 'Navegante de los mares del norte a bordo de su drakkar tallado.',
+                head: { skin: '#FFCC99', hairType: 'long_braids', hairColor: '#EA580C', hat: 'viking_helmet', hatColor: '#64748B', eyes: 'classic', mouth: 'smile', facialHair: 'viking_beard' },
+                body: { torsoColor: '#78350F', torsoDetail: 'viking_fur', collarColor: '#CBD5E1', armColor: '#FFCC99', handColor: '#FFCC99', legColor: '#475569', bootColor: '#451A03', beltColor: '#FACC15', prop: 'viking_axe' }
+            },
+            {
+                id: 'hist_vaquero', code: '#PM-25', name: 'Vaquero del Oeste', category: 'Aventura e Historia', scale: 'adult',
+                accessory: 'Sombrero Stetson, pañuelo rojo y lazo de rodeo',
+                desc: 'Sheriff y jinete del Lejano Oeste que protege la diligencia y el rancho.',
+                head: { skin: '#F1C27D', hairType: 'short', hairColor: '#78350F', hat: 'cowboy_hat', hatColor: '#92400E', eyes: 'classic', mouth: 'smile', facialHair: 'mustache' },
+                body: { torsoColor: '#2563EB', torsoDetail: 'cowboy_vest', collarColor: '#DC2626', armColor: '#2563EB', handColor: '#F1C27D', legColor: '#1E3A8A', bootColor: '#78350F', beltColor: '#FACC15', prop: 'lasso' }
+            },
+            {
+                id: 'hist_samurai', code: '#PM-26', name: 'Guerrero Samurái', category: 'Aventura e Historia', scale: 'adult',
+                accessory: 'Casco Kabuto con media luna dorada y katana',
+                desc: 'Maestro del honor y la espada del Japón feudal con armadura lacada en carmesí.',
+                head: { skin: '#FFCC99', hairType: 'none', hairColor: '#000000', hat: 'samurai_helm', hatColor: '#1E293B', eyes: 'focused', mouth: 'smile', facialHair: 'fancy_mustache' },
+                body: { torsoColor: '#B91C1C', torsoDetail: 'samurai_armor', collarColor: '#FACC15', armColor: '#1E293B', handColor: '#334155', legColor: '#1E293B', bootColor: '#0F172A', beltColor: '#FACC15', prop: 'katana' }
+            },
+            {
+                id: 'hist_gladiador', code: '#PM-27', name: 'Gladiador Romano', category: 'Aventura e Historia', scale: 'adult',
+                accessory: 'Casco de centurión con cresta, escudo y gladius',
+                desc: 'Campeón del Coliseo Romano equipado con armadura de bronce y escudo imperial.',
+                head: { skin: '#E0AC69', hairType: 'short', hairColor: '#2B1B17', hat: 'roman_helm', hatColor: '#D97706', eyes: 'classic', mouth: 'smile', facialHair: 'beard_trim' },
+                body: { torsoColor: '#D97706', torsoDetail: 'roman_armor', collarColor: '#DC2626', armColor: '#E0AC69', handColor: '#E0AC69', legColor: '#DC2626', bootColor: '#78350F', beltColor: '#FACC15', prop: 'sword_shield' }
+            },
+            {
+                id: 'hist_buzo', code: '#PM-28', name: 'Buzo Submarinista', category: 'Aventura e Historia', scale: 'adult',
+                accessory: 'Gafas de buceo, tubo snorkel y cámara submarina',
+                desc: 'Explora barcos hundidos y arrecifes de coral en busca de tesoros marinos.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#D97706', hat: 'snorkel_mask', hatColor: '#FACC15', eyes: 'classic', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#0F172A', torsoDetail: 'wetsuit', collarColor: '#FACC15', armColor: '#0F172A', handColor: '#FFCC99', legColor: '#0F172A', bootColor: '#FACC15', beltColor: '#38BDF8', prop: 'camera' }
+            },
+            {
+                id: 'hist_arqueologo', code: '#PM-29', name: 'Arqueólogo de Campo', category: 'Aventura e Historia', scale: 'adult',
+                accessory: 'Sombrero fedora aventurero y antorcha exploradora',
+                desc: 'Descifra jeroglíficos antiguos y descubre reliquias históricas en excavaciones.',
+                head: { skin: '#F1C27D', hairType: 'short', hairColor: '#5C3A21', hat: 'fedora', hatColor: '#78350F', eyes: 'classic', mouth: 'smile', facialHair: 'beard_trim' },
+                body: { torsoColor: '#D6D3D1', torsoDetail: 'safari_pockets', collarColor: '#78350F', armColor: '#D6D3D1', handColor: '#F1C27D', legColor: '#57534E', bootColor: '#451A03', beltColor: '#451A03', prop: 'torch' }
+            },
+            {
+                id: 'hist_ninja', code: '#PM-30', name: 'Maestro Ninja', category: 'Aventura e Historia', scale: 'adult',
+                accessory: 'Capucha sigilosa con cinta roja y katana',
+                desc: 'Experto en sigilo y acrobacias nocturnas de las montañas secretas.',
+                head: { skin: '#FFCC99', hairType: 'none', hairColor: '#000000', hat: 'ninja_hood', hatColor: '#1E293B', eyes: 'focused', mouth: 'masked', facialHair: 'none' },
+                body: { torsoColor: '#1E293B', torsoDetail: 'ninja_wrap', collarColor: '#DC2626', armColor: '#1E293B', handColor: '#0F172A', legColor: '#1E293B', bootColor: '#0F172A', beltColor: '#DC2626', prop: 'katana' }
+            },
+
+            // =========================================================================
+            // 4. VIDA URBANA (10 personajes)
+            // =========================================================================
+            {
+                id: 'urb_fotografo', code: '#PM-31', name: 'Fotógrafo Turista', category: 'Vida Urbana', scale: 'adult',
+                accessory: 'Visera veraniega y cámara réflex digital',
+                desc: 'Recorre los monumentos de la ciudad capturando los mejores recuerdos de sus vacaciones.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#78350F', hat: 'visor', hatColor: '#0284C7', eyes: 'sunglasses', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#FACC15', torsoDetail: 'hawaiian_shirt', collarColor: '#EF4444', armColor: '#FFCC99', handColor: '#FFCC99', legColor: '#0284C7', bootColor: '#FFFFFF', beltColor: '#78350F', prop: 'camera' }
+            },
+            {
+                id: 'urb_ciclista', code: '#PM-32', name: 'Ciclista Urbano', category: 'Vida Urbana', scale: 'adult',
+                accessory: 'Casco urbano ventilado y mochila mensajera',
+                desc: 'Se desplaza de forma ecológica por el carril bici hacia su trabajo en el centro.',
+                head: { skin: '#F5CBA7', hairType: 'bob', hairColor: '#1E293B', hat: 'bike_helmet', hatColor: '#10B981', eyes: 'classic', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#38BDF8', torsoDetail: 'hoodie', collarColor: '#0284C7', armColor: '#38BDF8', handColor: '#F5CBA7', legColor: '#1E293B', bootColor: '#10B981', beltColor: '#0F172A', prop: 'coffee_cup' }
+            },
+            {
+                id: 'urb_cantante', code: '#PM-33', name: 'Cantante Pop', category: 'Vida Urbana', scale: 'adult',
+                accessory: 'Diadema con estrella brillante y micrófono de gira',
+                desc: 'Estrella de los escenarios musicales que hace bailar a toda la plaza en sus conciertos.',
+                head: { skin: '#FFE0BD', hairType: 'long_wavy', hairColor: '#EC4899', hat: 'star_headband', hatColor: '#FACC15', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#A855F7', torsoDetail: 'pop_star', collarColor: '#FACC15', armColor: '#FFE0BD', handColor: '#FFE0BD', legColor: '#EC4899', bootColor: '#FFFFFF', beltColor: '#FACC15', prop: 'microphone' }
+            },
+            {
+                id: 'urb_ejecutiva', code: '#PM-34', name: 'Ejecutiva de Oficina', category: 'Vida Urbana', scale: 'adult',
+                accessory: 'Gafas modernas y maletín ejecutivo',
+                desc: 'Directora de proyectos en el distrito financiero siempre puntual a sus reuniones.',
+                head: { skin: '#F5CBA7', hairType: 'bun', hairColor: '#451A03', hat: 'none', hatColor: 'none', eyes: 'glasses_lashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#334155', torsoDetail: 'suit_blazer', collarColor: '#FFFFFF', armColor: '#334155', handColor: '#F5CBA7', legColor: '#334155', bootColor: '#0F172A', beltColor: '#0F172A', prop: 'briefcase' }
+            },
+            {
+                id: 'urb_jardinero', code: '#PM-35', name: 'Jardinero del Parque', category: 'Vida Urbana', scale: 'adult',
+                accessory: 'Sombrero de paja y regadera verde de jardín',
+                desc: 'Cuida los rosales, fuentes y árboles del parque municipal durante todo el año.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#92400E', hat: 'straw_hat', hatColor: '#FDE047', eyes: 'classic', mouth: 'smile', facialHair: 'mustache' },
+                body: { torsoColor: '#16A34A', torsoDetail: 'overalls', collarColor: '#FACC15', armColor: '#FACC15', handColor: '#FFCC99', legColor: '#16A34A', bootColor: '#78350F', beltColor: '#78350F', prop: 'watering_can' }
+            },
+            {
+                id: 'urb_cartera', code: '#PM-36', name: 'Cartera Mensajera', category: 'Vida Urbana', scale: 'adult',
+                accessory: 'Gorra postal amarilla y carta certificada',
+                desc: 'Reparte cartas, postales y paquetes en cada buzón del vecindario con una sonrisa.',
+                head: { skin: '#D2996C', hairType: 'ponytail', hairColor: '#1E293B', hat: 'cap', hatColor: '#FACC15', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#FACC15', torsoDetail: 'postal_uniform', collarColor: '#1E3A8A', armColor: '#FACC15', handColor: '#D2996C', legColor: '#1E3A8A', bootColor: '#0F172A', beltColor: '#1E3A8A', prop: 'letter' }
+            },
+            {
+                id: 'urb_skater', code: '#PM-37', name: 'Patinador Skater', category: 'Vida Urbana', scale: 'adult',
+                accessory: 'Gorra hacia atrás y monopatín urbano',
+                desc: 'Realiza saltos y piruetas en las rampas del skatepark del barrio.',
+                head: { skin: '#D2996C', hairType: 'short', hairColor: '#1E293B', hat: 'backwards_cap', hatColor: '#10B981', eyes: 'classic', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#10B981', torsoDetail: 'hoodie', collarColor: '#047857', armColor: '#10B981', handColor: '#D2996C', legColor: '#475569', bootColor: '#FFFFFF', beltColor: '#0F172A', prop: 'skateboard' }
+            },
+            {
+                id: 'urb_barista', code: '#PM-38', name: 'Barista de Cafetería', category: 'Vida Urbana', scale: 'adult',
+                accessory: 'Delantal de cafetería y vaso de café para llevar',
+                desc: 'Prepara capuchinos con arte latte y chocolates calientes en la cafetería de la esquina.',
+                head: { skin: '#FFCC99', hairType: 'curly', hairColor: '#5C3A21', hat: 'cap', hatColor: '#78350F', eyes: 'classic', mouth: 'smile', facialHair: 'beard_trim' },
+                body: { torsoColor: '#78350F', torsoDetail: 'barista_apron', collarColor: '#FFFFFF', armColor: '#FFFFFF', handColor: '#FFCC99', legColor: '#1E293B', bootColor: '#451A03', beltColor: '#451A03', prop: 'coffee_cup' }
+            },
+            {
+                id: 'urb_musico', code: '#PM-39', name: 'Artista Callejero', category: 'Vida Urbana', scale: 'adult',
+                accessory: 'Sombrero bombín y guitarra acústica',
+                desc: 'Ameniza los paseos peatonales con melodías alegres de guitarra.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#B45309', hat: 'fedora', hatColor: '#1E293B', eyes: 'classic', mouth: 'smile', facialHair: 'fancy_mustache' },
+                body: { torsoColor: '#DC2626', torsoDetail: 'artist_stripes', collarColor: '#FFFFFF', armColor: '#DC2626', handColor: '#FFCC99', legColor: '#1E293B', bootColor: '#451A03', beltColor: '#78350F', prop: 'guitar' }
+            },
+            {
+                id: 'urb_paseadora', code: '#PM-40', name: 'Paseadora de Perros', category: 'Vida Urbana', scale: 'adult',
+                accessory: 'Cinta deportiva y correa con hueso de premio',
+                desc: 'Pasea a los perritos del barrio por las zonas verdes con mucha alegría.',
+                head: { skin: '#FFE0BD', hairType: 'ponytail', hairColor: '#F59E0B', hat: 'headband', hatColor: '#EC4899', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#F472B6', torsoDetail: 'hoodie', collarColor: '#FFFFFF', armColor: '#F472B6', handColor: '#FFE0BD', legColor: '#334155', bootColor: '#EC4899', beltColor: '#FFFFFF', prop: 'dog_leash' }
+            },
+            {
+                id: 'urb_novia', code: '#PM-72', name: 'Novia con Vestido de Boda', category: 'Vida Urbana', scale: 'adult',
+                accessory: 'Tiara con velo nupcial y ramo de rosas blancas',
+                desc: 'Radiante con su elegante vestido blanco de boda y su ramo floral para la ceremonia.',
+                head: { skin: '#FFE0BD', hairType: 'princess_updo', hairColor: '#B45309', hat: 'bridal_veil', hatColor: '#FFFFFF', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#FFFFFF', torsoDetail: 'wedding_dress', collarColor: '#FBCFE8', armColor: '#FFE0BD', handColor: '#FFE0BD', legColor: '#FFFFFF', bootColor: '#FFFFFF', beltColor: '#FBCFE8', prop: 'flowers' }
+            },
+            {
+                id: 'urb_novio', code: '#PM-73', name: 'Novio con Traje de Gala', category: 'Vida Urbana', scale: 'adult',
+                accessory: 'Esmoquin elegante con pajarita y flor en la solapa',
+                desc: 'Listo para dar el sí quiero vestido con su traje de ceremonia y pajarita negra.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#451A03', hat: 'none', hatColor: 'none', eyes: 'classic', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#1E293B', torsoDetail: 'groom_tux', collarColor: '#FFFFFF', armColor: '#1E293B', handColor: '#FFCC99', legColor: '#1E293B', bootColor: '#020617', beltColor: '#0F172A', prop: 'flowers' }
+            },
+
+            // =========================================================================
+            // 5. DEPORTES (10 personajes)
+            // =========================================================================
+            {
+                id: 'dep_futbolista', code: '#PM-41', name: 'Futbolista Goleador', category: 'Deportes', scale: 'adult',
+                accessory: 'Equipación número 10 y balón de fútbol',
+                desc: 'Delantero estrella del equipo nacional listo para lanzar el penalti decisivo.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#1E293B', hat: 'none', hatColor: 'none', eyes: 'classic', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#EF4444', torsoDetail: 'jersey_10', collarColor: '#FACC15', armColor: '#FFCC99', handColor: '#FFCC99', legColor: '#1E3A8A', bootColor: '#0F172A', beltColor: '#FFFFFF', prop: 'soccer_ball' }
+            },
+            {
+                id: 'dep_tenista', code: '#PM-42', name: 'Tenista de Torneo', category: 'Deportes', scale: 'adult',
+                accessory: 'Cinta frontal deportiva y raqueta de tenis',
+                desc: 'Compite en la pista central con su potente saque y revés a dos manos.',
+                head: { skin: '#F5CBA7', hairType: 'ponytail', hairColor: '#D97706', hat: 'headband', hatColor: '#FFFFFF', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#FFFFFF', torsoDetail: 'tennis_polo', collarColor: '#10B981', armColor: '#F5CBA7', handColor: '#F5CBA7', legColor: '#10B981', bootColor: '#FFFFFF', beltColor: '#10B981', prop: 'tennis_racket' }
+            },
+            {
+                id: 'dep_nadador', code: '#PM-43', name: 'Nadador Olímpico', category: 'Deportes', scale: 'adult',
+                accessory: 'Gorro de natación, gafas acuáticas y medalla de oro',
+                desc: 'Bate récords de velocidad en estilo libre en la piscina olímpica.',
+                head: { skin: '#FFCC99', hairType: 'none', hairColor: '#000000', hat: 'swim_cap', hatColor: '#0072CE', eyes: 'swim_goggles', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#FFCC99', torsoDetail: 'swimmer_medal', collarColor: '#FACC15', armColor: '#FFCC99', handColor: '#FFCC99', legColor: '#0072CE', bootColor: '#FFCC99', beltColor: '#0284C7', prop: 'trophy' }
+            },
+            {
+                id: 'dep_baloncestista', code: '#PM-44', name: 'Baloncestista All-Star', category: 'Deportes', scale: 'adult',
+                accessory: 'Camiseta sin mangas y balón de baloncesto',
+                desc: 'Domina la cancha con sus mates espectaculares y triples desde el perímetro.',
+                head: { skin: '#8D5524', hairType: 'curly', hairColor: '#0F172A', hat: 'headband', hatColor: '#FACC15', eyes: 'classic', mouth: 'smile', facialHair: 'beard_trim' },
+                body: { torsoColor: '#7C3AED', torsoDetail: 'basketball_jersey', collarColor: '#FACC15', armColor: '#8D5524', handColor: '#8D5524', legColor: '#7C3AED', bootColor: '#FACC15', beltColor: '#FACC15', prop: 'basketball' }
+            },
+            {
+                id: 'dep_esquiador', code: '#PM-45', name: 'Esquiador Alpino', category: 'Deportes', scale: 'adult',
+                accessory: 'Casco de nieve, gafas de ventisca y bastones',
+                desc: 'Desciende a toda velocidad por las pistas nevadas de los Alpes.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#78350F', hat: 'ski_helmet', hatColor: '#0284C7', eyes: 'sport_glasses', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#0284C7', torsoDetail: 'ski_jacket', collarColor: '#FACC15', armColor: '#0284C7', handColor: '#0F172A', legColor: '#0F172A', bootColor: '#38BDF8', beltColor: '#FACC15', prop: 'ski_poles' }
+            },
+            {
+                id: 'dep_gimnasta', code: '#PM-46', name: 'Gimnasta Olímpica', category: 'Deportes', scale: 'adult',
+                accessory: 'Maillot brillante y cinta rítmica ondulante',
+                desc: 'Realiza coreografías acrobáticas llenas de elegancia y equilibrio.',
+                head: { skin: '#FFE0BD', hairType: 'bun', hairColor: '#451A03', hat: 'tiara', hatColor: '#EC4899', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#EC4899', torsoDetail: 'gymnast_leotard', collarColor: '#FFFFFF', armColor: '#FFE0BD', handColor: '#FFE0BD', legColor: '#FFE0BD', bootColor: '#FFFFFF', beltColor: '#FACC15', prop: 'ribbon' }
+            },
+            {
+                id: 'dep_boxeador', code: '#PM-47', name: 'Boxeador Campeón', category: 'Deportes', scale: 'adult',
+                accessory: 'Casco protector de ring y guantes de boxeo rojos',
+                desc: 'Entrena en el gimnasio con su saco y sube al cuadrilátero con espíritu deportivo.',
+                head: { skin: '#D2996C', hairType: 'short', hairColor: '#0F172A', hat: 'boxing_headgear', hatColor: '#DC2626', eyes: 'focused', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#D2996C', torsoDetail: 'boxer_chest', collarColor: '#D2996C', armColor: '#D2996C', handColor: '#DC2626', legColor: '#1E3A8A', bootColor: '#DC2626', beltColor: '#FACC15', prop: 'boxing_gloves' }
+            },
+            {
+                id: 'dep_surfista', code: '#PM-48', name: 'Surfista de Olas', category: 'Deportes', scale: 'adult',
+                accessory: 'Traje de neopreno y tabla de surf tropical',
+                desc: 'Atrapa las mejores olas del verano en la playa paradisíaca.',
+                head: { skin: '#E0AC69', hairType: 'long_blonde', hairColor: '#FDE047', hat: 'none', hatColor: 'none', eyes: 'sunglasses', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#06B6D4', torsoDetail: 'wetsuit', collarColor: '#0F172A', armColor: '#E0AC69', handColor: '#E0AC69', legColor: '#0F172A', bootColor: '#E0AC69', beltColor: '#FACC15', prop: 'surfboard' }
+            },
+            {
+                id: 'dep_karateka', code: '#PM-49', name: 'Karateka Cinturón Negro', category: 'Deportes', scale: 'adult',
+                accessory: 'Cinta Hachimaki y kimono blanco de artes marciales',
+                desc: 'Practica katas y disciplina marcial en el dojo con su cinturón negro.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#1E293B', hat: 'karate_band', hatColor: '#DC2626', eyes: 'focused', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#FFFFFF', torsoDetail: 'karate_gi', collarColor: '#E2E8F0', armColor: '#FFFFFF', handColor: '#FFCC99', legColor: '#FFFFFF', bootColor: '#FFCC99', beltColor: '#0F172A', prop: 'trophy' }
+            },
+            {
+                id: 'dep_hockey', code: '#PM-50', name: 'Jugadora de Hockey', category: 'Deportes', scale: 'adult',
+                accessory: 'Casco con rejilla, patines y stick de hockey',
+                desc: 'Desliza sobre la pista de hielo anotando goles con su stick profesional.',
+                head: { skin: '#FFE0BD', hairType: 'ponytail', hairColor: '#9A3412', hat: 'hockey_helmet', hatColor: '#1D4ED8', eyes: 'classic', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#1D4ED8', torsoDetail: 'hockey_jersey', collarColor: '#FFFFFF', armColor: '#1D4ED8', handColor: '#0F172A', legColor: '#0F172A', bootColor: '#CBD5E1', beltColor: '#EF4444', prop: 'hockey_stick' }
+            },
+
+            // =========================================================================
+            // 6. FAMILIA (10 personajes: bebés, niños, padres y abuelos con escala real)
+            // =========================================================================
+            {
+                id: 'fam_bebe_chupete', code: '#PM-51', name: 'Bebé con Chupete', category: 'Familia', scale: 'baby',
+                accessory: 'Gorrito celeste con pompones, chupete y sonajero',
+                desc: 'El más pequeñito de la casa (escala bebé Playmobil 48%), siempre con su chupete y sonajero.',
+                head: { skin: '#FFE0BD', hairType: 'baby_curl', hairColor: '#D97706', hat: 'baby_bonnet', hatColor: '#38BDF8', eyes: 'classic', mouth: 'pacifier', facialHair: 'none' },
+                body: { torsoColor: '#BAE6FD', torsoDetail: 'baby_romper', collarColor: '#FFFFFF', armColor: '#FFE0BD', handColor: '#FFE0BD', legColor: '#BAE6FD', bootColor: '#FFFFFF', beltColor: '#38BDF8', prop: 'rattle' }
+            },
+            {
+                id: 'fam_bebe_babero', code: '#PM-52', name: 'Bebé con Babero y Pañal', category: 'Familia', scale: 'baby',
+                accessory: 'Mechón rubio, babero rosa y biberón de leche',
+                desc: 'Bebé juguetón en pañales con babero ilustrado y su biberón favorito.',
+                head: { skin: '#FFE0BD', hairType: 'baby_curl', hairColor: '#FACC15', hat: 'none', hatColor: 'none', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#FFE0BD', torsoDetail: 'baby_diaper_bib', collarColor: '#F472B6', armColor: '#FFE0BD', handColor: '#FFE0BD', legColor: '#FFFFFF', bootColor: '#FFE0BD', beltColor: '#FFFFFF', prop: 'baby_bottle' }
+            },
+            {
+                id: 'fam_nino_escolar', code: '#PM-53', name: 'Niño Escolar con Mochila', category: 'Familia', scale: 'child',
+                accessory: 'Mochila escolar roja y cuaderno de dibujo',
+                desc: 'Clic infantil (escala 72%) listo para ir al colegio Playmobil con su mochila.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#78350F', hat: 'none', hatColor: 'none', eyes: 'classic', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#3B82F6', torsoDetail: 'kid_stripes', collarColor: '#FACC15', armColor: '#3B82F6', handColor: '#FFCC99', legColor: '#1E3A8A', bootColor: '#EF4444', beltColor: '#1E3A8A', prop: 'school_book' }
+            },
+            {
+                id: 'fam_nina_osito', code: '#PM-54', name: 'Niña con Osito de Peluche', category: 'Familia', scale: 'child',
+                accessory: 'Coletas con lazos y osito de peluche marrón',
+                desc: 'Pequeña soñadora que lleva su osito de peluche favorito a todas partes.',
+                head: { skin: '#FFE0BD', hairType: 'pigtails', hairColor: '#B45309', hat: 'none', hatColor: 'none', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#F472B6', torsoDetail: 'kid_heart', collarColor: '#FFFFFF', armColor: '#FFE0BD', handColor: '#FFE0BD', legColor: '#A855F7', bootColor: '#EC4899', beltColor: '#FACC15', prop: 'teddy_bear' }
+            },
+            {
+                id: 'fam_nino_patinete', code: '#PM-55', name: 'Niño con Gorra y Patinete', category: 'Familia', scale: 'child',
+                accessory: 'Gorra deportiva naranja y patinete de ruedas',
+                desc: 'Se divierte recorrendo los caminos del parque en su patinete.',
+                head: { skin: '#F1C27D', hairType: 'short', hairColor: '#1E293B', hat: 'cap', hatColor: '#F97316', eyes: 'classic', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#22C55E', torsoDetail: 'hoodie', collarColor: '#FACC15', armColor: '#22C55E', handColor: '#F1C27D', legColor: '#475569', bootColor: '#F97316', beltColor: '#0F172A', prop: 'scooter' }
+            },
+            {
+                id: 'fam_madre_casual', code: '#PM-56', name: 'Madre Casual', category: 'Familia', scale: 'adult',
+                accessory: 'Bolso de paseo y ramo de flores frescas',
+                desc: 'Disfruta de una tarde soleada en familia paseando por el jardín.',
+                head: { skin: '#F5CBA7', hairType: 'bob', hairColor: '#9A3412', hat: 'none', hatColor: 'none', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#14B8A6', torsoDetail: 'casual_cardigan', collarColor: '#FFFFFF', armColor: '#14B8A6', handColor: '#F5CBA7', legColor: '#1E3A8A', bootColor: '#78350F', beltColor: '#78350F', prop: 'flowers' }
+            },
+            {
+                id: 'fam_padre_gafas', code: '#PM-57', name: 'Padre con Gafas', category: 'Familia', scale: 'adult',
+                accessory: 'Gafas de montura oscura y taza de café matinal',
+                desc: 'Prepara el desayuno familiar los domingos y lee cuentos antes de dormir.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#451A03', hat: 'none', hatColor: 'none', eyes: 'glasses', mouth: 'smile', facialHair: 'beard_trim' },
+                body: { torsoColor: '#F97316', torsoDetail: 'plaid_shirt', collarColor: '#FFFFFF', armColor: '#F97316', handColor: '#FFCC99', legColor: '#334155', bootColor: '#451A03', beltColor: '#451A03', prop: 'coffee_cup' }
+            },
+            {
+                id: 'fam_madre_portabebes', code: '#PM-58', name: 'Madre con Portabebés', category: 'Familia', scale: 'adult',
+                accessory: 'Mochila portabebés frontal con bebé y biberón',
+                desc: 'Lleva a su bebé cómodamente en el portabebés delantero mientras da un paseo.',
+                head: { skin: '#FFE0BD', hairType: 'ponytail', hairColor: '#D97706', hat: 'none', hatColor: 'none', eyes: 'eyelashes', mouth: 'smile', facialHair: 'none' },
+                body: { torsoColor: '#A855F7', torsoDetail: 'baby_carrier', collarColor: '#FBCFE8', armColor: '#A855F7', handColor: '#FFE0BD', legColor: '#1E293B', bootColor: '#7C3AED', beltColor: '#6B21A8', prop: 'baby_bottle' }
+            },
+            {
+                id: 'fam_abuela', code: '#PM-59', name: 'Abuela con Moño y Chal', category: 'Familia', scale: 'senior',
+                accessory: 'Moño plateado, gafas redondas, chal tejido y cesta',
+                desc: 'Siempre tiene galletas recién horneadas y las mejores historias para sus nietos.',
+                head: { skin: '#F5CBA7', hairType: 'bun', hairColor: '#CBD5E1', hat: 'none', hatColor: 'none', eyes: 'senior_glasses', mouth: 'smile', facialHair: 'none', wrinkles: true },
+                body: { torsoColor: '#EC4899', torsoDetail: 'grandma_shawl', collarColor: '#FBCFE8', armColor: '#EC4899', handColor: '#F5CBA7', legColor: '#6B21A8', bootColor: '#1E293B', beltColor: '#FBCFE8', prop: 'basket' }
+            },
+            {
+                id: 'fam_abuelo', code: '#PM-60', name: 'Abuelo con Bastón y Bigote', category: 'Familia', scale: 'senior',
+                accessory: 'Pelo y bigote blanco, chaleco de punto y bastón de madera',
+                desc: 'Le encanta pasear por el parque con sus nietos apoyado en su bastón clásico.',
+                head: { skin: '#FFCC99', hairType: 'short', hairColor: '#E2E8F0', hat: 'none', hatColor: 'none', eyes: 'classic', mouth: 'smile', facialHair: 'fancy_mustache', wrinkles: true },
+                body: { torsoColor: '#92400E', torsoDetail: 'grandpa_vest', collarColor: '#FEF3C7', armColor: '#FEF3C7', handColor: '#FFCC99', legColor: '#475569', bootColor: '#451A03', beltColor: '#451A03', prop: 'walking_cane' }
+            }
+        ];
+
+        /**
+         * RENDERIZADOR DE LA CABEZA DE PLAYMOBIL (SVG)
+         * Compartido 1:1 entre los botones del catálogo izquierdo y el cuerpo completo derecho.
+         */
+        function renderHeadSVGContent(h) {
+            let backHair = '';
+            let frontHair = '';
+            let hatSVG = '';
+            let eyesSVG = '';
+            let mouthSVG = '';
+            let beardSVG = '';
+            let wrinklesSVG = '';
+
+            // 1. Pelo trasero (melenas, coletas, moños)
+            if (['long_white', 'long_wavy', 'long_dark', 'long_braids', 'long_blonde'].includes(h.hairType)) {
+                backHair = `<path d="M 68 48 Q 60 75 65 98 L 135 98 Q 140 75 132 48 Z" fill="${h.hairColor}" />`;
+            } else if (h.hairType === 'bob') {
+                backHair = `<path d="M 69 45 Q 64 72 72 86 L 128 86 Q 136 72 131 45 Z" fill="${h.hairColor}" />`;
+            } else if (h.hairType === 'bun' || h.hairType === 'princess_updo') {
+                backHair = `<circle cx="100" cy="24" r="14" fill="${h.hairColor}" />`;
+            } else if (h.hairType === 'ponytail') {
+                backHair = `<path d="M 122 36 Q 142 40 138 72 Q 130 68 125 52 Z" fill="${h.hairColor}" />`;
+            } else if (h.hairType === 'pigtails') {
+                backHair = `
+                    <circle cx="67" cy="46" r="11" fill="${h.hairColor}" />
+                    <circle cx="133" cy="46" r="11" fill="${h.hairColor}" />
+                    <circle cx="72" cy="42" r="3.5" fill="#EC4899" />
+                    <circle cx="128" cy="42" r="3.5" fill="#EC4899" />
+                `;
+            }
+
+            // 2. Forma icónica de la cabeza Playmobil
+            const headBase = `
+                <rect x="87" y="84" width="26" height="14" rx="4" fill="${h.skin}" />
+                <path d="M 87 88 Q 100 92 113 88" stroke="rgba(0,0,0,0.12)" stroke-width="2" fill="none"/>
+                <rect x="73" y="34" width="54" height="54" rx="23" fill="${h.skin}" />
+                <ellipse cx="84" cy="48" rx="4" ry="8" fill="rgba(255,255,255,0.22)" transform="rotate(-15 84 48)" />
+            `;
+
+            // 3. Flequillo / Pelo moldeado frontal
+            if (['short', 'long_wavy', 'long_dark', 'long_white', 'long_braids', 'long_blonde', 'ponytail', 'pigtails'].includes(h.hairType)) {
+                frontHair = `<path d="M 73 54 C 73 30, 127 30, 127 54 C 123 44, 114 42, 106 45 C 100 41, 92 42, 85 46 C 79 44, 75 48, 73 54 Z" fill="${h.hairColor}" />`;
+            } else if (h.hairType === 'curly') {
+                frontHair = `<path d="M 71 54 C 69 32, 131 32, 129 54 C 124 46, 117 45, 111 48 C 105 43, 95 43, 89 48 C 83 45, 76 46, 71 54 Z" fill="${h.hairColor}" />`;
+            } else if (['bob', 'bun', 'princess_updo'].includes(h.hairType)) {
+                frontHair = `<path d="M 72 56 C 72 30, 128 30, 128 56 C 125 46, 112 42, 100 46 C 88 42, 75 46, 72 56 Z" fill="${h.hairColor}" />`;
+            } else if (h.hairType === 'baby_curl') {
+                frontHair = `<path d="M 96 35 Q 102 22 108 31 Q 103 34 100 35 Z" fill="${h.hairColor}" />`;
+            }
+
+            // Arrugas amables para abuelos
+            if (h.wrinkles) {
+                wrinklesSVG = `
+                    <path d="M 80 62 Q 78 65 81 67" stroke="rgba(120,53,15,0.35)" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+                    <path d="M 120 62 Q 122 65 119 67" stroke="rgba(120,53,15,0.35)" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+                `;
+            }
+
+            // 4. Ojos y Gafas
+            switch (h.eyes) {
+                case 'classic':
+                    eyesSVG = `
+                        <circle cx="89" cy="60" r="3.3" fill="#111827" />
+                        <circle cx="88" cy="59" r="0.9" fill="#FFFFFF" />
+                        <circle cx="111" cy="60" r="3.3" fill="#111827" />
+                        <circle cx="110" cy="59" r="0.9" fill="#FFFFFF" />
+                    `;
+                    break;
+                case 'eyelashes':
+                    eyesSVG = `
+                        <circle cx="89" cy="60" r="3.3" fill="#111827" />
+                        <path d="M 86 58 L 83 56" stroke="#111827" stroke-width="1.6" stroke-linecap="round"/>
+                        <circle cx="111" cy="60" r="3.3" fill="#111827" />
+                        <path d="M 114 58 L 117 56" stroke="#111827" stroke-width="1.6" stroke-linecap="round"/>
+                    `;
+                    break;
+                case 'glasses':
+                case 'glasses_lashes':
+                case 'senior_glasses':
+                    eyesSVG = `
+                        <circle cx="89" cy="60" r="3.1" fill="#111827" />
+                        <circle cx="111" cy="60" r="3.1" fill="#111827" />
+                        <circle cx="89" cy="60" r="8" fill="rgba(255,255,255,0.2)" stroke="${h.eyes === 'senior_glasses' ? '#D97706' : '#1E293B'}" stroke-width="2"/>
+                        <circle cx="111" cy="60" r="8" fill="rgba(255,255,255,0.2)" stroke="${h.eyes === 'senior_glasses' ? '#D97706' : '#1E293B'}" stroke-width="2"/>
+                        <line x1="97" y1="60" x2="103" y2="60" stroke="${h.eyes === 'senior_glasses' ? '#D97706' : '#1E293B'}" stroke-width="2"/>
+                    `;
+                    break;
+                case 'sunglasses':
+                    eyesSVG = `
+                        <rect x="78" y="54" width="19" height="11" rx="3" fill="#0F172A" />
+                        <rect x="103" y="54" width="19" height="11" rx="3" fill="#0F172A" />
+                        <line x1="97" y1="57" x2="103" y2="57" stroke="#0F172A" stroke-width="2.5" />
+                    `;
+                    break;
+                case 'sport_glasses':
+                    eyesSVG = `
+                        <path d="M 77 54 Q 100 52 123 54 L 120 65 Q 100 63 80 65 Z" fill="#0284C7" fill-opacity="0.85" stroke="#EF4444" stroke-width="1.8"/>
+                    `;
+                    break;
+                case 'swim_goggles':
+                    eyesSVG = `
+                        <ellipse cx="89" cy="60" rx="8" ry="5.5" fill="#38BDF8" fill-opacity="0.65" stroke="#0F172A" stroke-width="2"/>
+                        <ellipse cx="111" cy="60" rx="8" ry="5.5" fill="#38BDF8" fill-opacity="0.65" stroke="#0F172A" stroke-width="2"/>
+                        <line x1="97" y1="60" x2="103" y2="60" stroke="#0F172A" stroke-width="2.5"/>
+                    `;
+                    break;
+                case 'eyepatch':
+                    eyesSVG = `
+                        <line x1="74" y1="50" x2="126" y2="63" stroke="#0F172A" stroke-width="2.2" />
+                        <circle cx="89" cy="60" r="5.5" fill="#0F172A" />
+                        <circle cx="111" cy="60" r="3.3" fill="#111827" />
+                    `;
+                    break;
+                case 'egyptian':
+                    eyesSVG = `
+                        <path d="M 82 59 L 86 59" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/>
+                        <circle cx="89" cy="60" r="3.3" fill="#111827" />
+                        <circle cx="111" cy="60" r="3.3" fill="#111827" />
+                        <path d="M 114 59 L 118 59" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/>
+                    `;
+                    break;
+                case 'focused':
+                    eyesSVG = `
+                        <path d="M 84 56 L 93 58" stroke="#111827" stroke-width="2.2" stroke-linecap="round"/>
+                        <path d="M 116 56 L 107 58" stroke="#111827" stroke-width="2.2" stroke-linecap="round"/>
+                        <circle cx="89" cy="61" r="3.1" fill="#111827" />
+                        <circle cx="111" cy="61" r="3.1" fill="#111827" />
+                    `;
+                    break;
+            }
+
+            // 5. Boca / Chupete
+            if (h.mouth === 'smile') {
+                mouthSVG = `<path d="M 89 71 Q 100 81 111 71" stroke="#111827" stroke-width="2.8" fill="none" stroke-linecap="round" />`;
+            } else if (h.mouth === 'pacifier') {
+                mouthSVG = `
+                    <ellipse cx="100" cy="73" rx="8" ry="6" fill="#38BDF8" stroke="#0284C7" stroke-width="1.5"/>
+                    <circle cx="100" cy="74" r="4" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+                `;
+            }
+
+            // 6. Vello facial
+            if (h.facialHair === 'mustache') {
+                beardSVG = `<path d="M 88 68 Q 100 64 112 68 Q 107 71 100 69 Q 93 71 88 68 Z" fill="${h.hairColor}" />`;
+            } else if (h.facialHair === 'fancy_mustache') {
+                beardSVG = `<path d="M 85 67 Q 93 64 100 68 Q 107 64 115 67 Q 112 72 100 69 Q 88 72 85 67 Z" fill="${h.hairColor}" />`;
+            } else if (h.facialHair === 'wizard_beard') {
+                beardSVG = `<path d="M 78 68 Q 76 92 100 112 Q 124 92 122 68 Q 111 76 100 72 Q 89 76 78 68 Z" fill="${h.hairColor}" stroke="#CBD5E1" stroke-width="1"/>`;
+            } else if (h.facialHair === 'viking_beard') {
+                beardSVG = `<path d="M 76 66 Q 76 92 92 102 L 95 94 L 100 104 L 105 94 L 108 102 Q 124 92 124 66 Q 110 75 100 71 Q 90 75 76 66 Z" fill="${h.hairColor}" />`;
+            } else if (h.facialHair === 'pirate_beard' || h.facialHair === 'beard_trim') {
+                beardSVG = `<path d="M 75 64 C 75 88, 125 88, 125 64 C 121 74, 111 78, 100 78 C 89 78, 79 74, 75 64 Z" fill="${h.hairColor}" />`;
+            } else if (h.facialHair === 'pharaoh_beard') {
+                beardSVG = `<rect x="96" y="82" width="8" height="22" rx="3" fill="#0072CE" stroke="#FACC15" stroke-width="1.5"/>`;
+            }
+
+            // 7. Sombreros y Cascos
+            switch (h.hat) {
+                case 'firefighter':
+                    hatSVG = `
+                        <path d="M 65 44 Q 100 14 135 44 L 140 50 Q 100 44 60 50 Z" fill="${h.hatColor}" stroke="#CA8A04" stroke-width="1.5"/>
+                        <rect x="92" y="24" width="16" height="14" rx="3" fill="#EF4444"/>
+                        <path d="M 74 47 L 126 47 L 123 63 Q 100 66 77 63 Z" fill="#38BDF8" fill-opacity="0.32" stroke="#0284C7" stroke-width="1.2"/>
+                    `;
+                    break;
+                case 'police_cap':
+                case 'pilot_cap':
+                    hatSVG = `
+                        <path d="M 70 36 L 130 36 L 124 22 Q 100 18 76 22 Z" fill="${h.hatColor}" />
+                        <rect x="72" y="34" width="56" height="6" fill="#0F172A" />
+                        <path d="M 72 40 Q 100 47 128 40 L 122 45 Q 100 50 78 45 Z" fill="#0F172A" />
+                        <circle cx="100" cy="28" r="4" fill="#FACC15" />
+                    `;
+                    break;
+                case 'surgical_cap':
+                case 'swim_cap':
+                    hatSVG = `<path d="M 72 44 C 72 22, 128 22, 128 44 Z" fill="${h.hatColor}" />`;
+                    break;
+                case 'astronaut':
+                    hatSVG = `
+                        <circle cx="100" cy="58" r="36" fill="none" stroke="#E2E8F0" stroke-width="7"/>
+                        <circle cx="100" cy="58" r="33" fill="#38BDF8" fill-opacity="0.18" stroke="#94A3B8" stroke-width="1.5"/>
+                    `;
+                    break;
+                case 'chef_hat':
+                    hatSVG = `
+                        <path d="M 76 38 L 72 22 C 66 12, 86 6, 94 12 C 100 5, 108 5, 112 12 C 120 6, 136 12, 128 22 L 124 38 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+                        <rect x="76" y="34" width="48" height="7" rx="2" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+                    `;
+                    break;
+                case 'hard_hat':
+                    hatSVG = `
+                        <path d="M 70 43 C 70 20, 130 20, 130 43 L 136 46 L 64 46 Z" fill="${h.hatColor}" stroke="#CBD5E1" stroke-width="1.5"/>
+                        <rect x="95" y="23" width="10" height="19" rx="2" fill="#F1F5F9"/>
+                    `;
+                    break;
+                case 'beret':
+                    hatSVG = `<ellipse cx="104" cy="33" rx="30" ry="11" transform="rotate(-10 104 33)" fill="${h.hatColor}" />`;
+                    break;
+                case 'cap':
+                case 'visor':
+                    hatSVG = `
+                        <path d="M 73 42 C 73 22, 127 22, 127 42 Z" fill="${h.hatColor}" />
+                        <path d="M 74 41 Q 100 48 134 43 L 126 47 Q 100 51 74 41 Z" fill="${h.hatColor}" />
+                    `;
+                    break;
+                case 'backwards_cap':
+                    hatSVG = `
+                        <path d="M 73 42 C 73 22, 127 22, 127 42 Z" fill="${h.hatColor}" />
+                        <rect x="88" y="37" width="24" height="5" rx="2" fill="#047857" />
+                    `;
+                    break;
+                case 'knight_helmet':
+                    hatSVG = `
+                        <path d="M 71 52 C 71 22, 129 22, 129 52 L 125 56 L 116 46 L 84 46 L 75 56 Z" fill="${h.hatColor}" stroke="#475569" stroke-width="1.5"/>
+                        <path d="M 100 24 C 95 8, 118 6, 122 18 C 114 16, 106 20, 100 24 Z" fill="#DC2626"/>
+                    `;
+                    break;
+                case 'dragon_helm':
+                    hatSVG = `
+                        <path d="M 70 50 C 70 20, 130 20, 130 50 L 120 44 L 100 52 L 80 44 Z" fill="${h.hatColor}" stroke="#F59E0B" stroke-width="1.5"/>
+                        <path d="M 76 28 L 62 10 L 84 22 Z" fill="#FACC15"/>
+                        <path d="M 124 28 L 138 10 L 116 22 Z" fill="#FACC15"/>
+                    `;
+                    break;
+                case 'flower_crown':
+                    hatSVG = `
+                        <path d="M 74 42 Q 100 46 126 42" stroke="#10B981" stroke-width="4" fill="none" stroke-linecap="round"/>
+                        <circle cx="82" cy="42" r="4.5" fill="#F43F5E"/><circle cx="94" cy="44" r="4.5" fill="#FACC15"/><circle cx="106" cy="44" r="4.5" fill="#EC4899"/><circle cx="118" cy="42" r="4.5" fill="#A855F7"/>
+                    `;
+                    break;
+                case 'wizard':
+                case 'witch_hat':
+                    hatSVG = `
+                        <ellipse cx="100" cy="40" rx="40" ry="7" fill="${h.hatColor}" />
+                        <path d="M 72 40 L 102 4 L 128 40 Z" fill="${h.hatColor}" />
+                        <circle cx="100" cy="27" r="3" fill="#FACC15"/>
+                    `;
+                    break;
+                case 'tiara':
+                    hatSVG = `
+                        <path d="M 80 38 L 85 26 L 93 33 L 100 20 L 107 33 L 115 26 L 120 38 Z" fill="${h.hatColor}" />
+                        <circle cx="100" cy="31" r="2.8" fill="#EF4444"/>
+                    `;
+                    break;
+                case 'elf_hood':
+                    hatSVG = `<path d="M 70 54 C 70 16, 130 16, 130 54 L 125 44 L 75 44 Z" fill="${h.hatColor}" />`;
+                    break;
+                case 'coral_crown':
+                    hatSVG = `<path d="M 78 38 L 82 22 L 90 32 L 100 18 L 110 32 L 118 22 L 122 38 Z" fill="${h.hatColor}" />`;
+                    break;
+                case 'turban':
+                    hatSVG = `
+                        <path d="M 68 44 C 66 16, 134 16, 132 44 Z" fill="${h.hatColor}" stroke="#CBD5E1" stroke-width="1.5"/>
+                        <circle cx="100" cy="28" r="5" fill="#EF4444" stroke="#FACC15" stroke-width="2"/>
+                    `;
+                    break;
+                case 'unicorn_helm':
+                    hatSVG = `
+                        <path d="M 72 46 C 72 22, 128 22, 128 46 Z" fill="#FFFFFF" stroke="#E9D5FF" stroke-width="1.5"/>
+                        <polygon points="96,24 100,4 104,24" fill="#FACC15" />
+                    `;
+                    break;
+                case 'pirate_hat':
+                    hatSVG = `
+                        <path d="M 58 40 Q 100 12 142 40 Q 125 46 100 42 Q 75 46 58 40 Z" fill="${h.hatColor}" />
+                        <circle cx="100" cy="29" r="4.5" fill="#FFFFFF" />
+                    `;
+                    break;
+                case 'safari':
+                case 'straw_hat':
+                    hatSVG = `
+                        <ellipse cx="100" cy="41" rx="38" ry="6" fill="${h.hatColor}" />
+                        <path d="M 74 41 C 74 22, 126 22, 126 41 Z" fill="${h.hatColor}" />
+                        <rect x="74" y="36" width="52" height="4" fill="#78350F" />
+                    `;
+                    break;
+                case 'cowboy_hat':
+                case 'fedora':
+                    hatSVG = `
+                        <path d="M 62 39 Q 100 48 138 39 Q 126 44 100 43 Q 74 44 62 39 Z" fill="${h.hatColor}" />
+                        <path d="M 75 40 L 80 22 Q 100 26 120 22 L 125 40 Z" fill="${h.hatColor}" />
+                    `;
+                    break;
+                case 'pharaoh':
+                    hatSVG = `
+                        <path d="M 65 44 C 65 18, 135 18, 135 44 L 142 86 L 124 86 L 124 46 L 76 46 L 76 86 L 58 86 Z" fill="#FACC15" />
+                        <line x1="63" y1="56" x2="76" y2="56" stroke="#0072CE" stroke-width="3.5"/>
+                        <line x1="124" y1="56" x2="137" y2="56" stroke="#0072CE" stroke-width="3.5"/>
+                        <circle cx="100" cy="31" r="4" fill="#0072CE" />
+                    `;
+                    break;
+                case 'viking_helmet':
+                    hatSVG = `
+                        <path d="M 72 44 C 72 22, 128 22, 128 44 Z" fill="${h.hatColor}" />
+                        <path d="M 73 36 Q 54 32 58 14 Q 65 26 76 28 Z" fill="#FEF3C7"/>
+                        <path d="M 127 36 Q 146 32 142 14 Q 135 26 124 28 Z" fill="#FEF3C7"/>
+                    `;
+                    break;
+                case 'samurai_helm':
+                    hatSVG = `
+                        <path d="M 66 44 C 68 18, 132 18, 134 44 Z" fill="${h.hatColor}" />
+                        <path d="M 84 22 Q 100 34 116 22 Q 100 28 84 22 Z" fill="#FACC15"/>
+                    `;
+                    break;
+                case 'roman_helm':
+                    hatSVG = `
+                        <path d="M 72 46 C 72 22, 128 22, 128 46 Z" fill="${h.hatColor}" />
+                        <path d="M 88 22 Q 100 6 112 22 Z" fill="#DC2626"/>
+                    `;
+                    break;
+                case 'snorkel_mask':
+                    hatSVG = `
+                        <rect x="78" y="42" width="44" height="10" rx="4" fill="#38BDF8" stroke="#0F172A" stroke-width="1.5"/>
+                        <rect x="126" y="20" width="5" height="36" rx="2" fill="${h.hatColor}" />
+                    `;
+                    break;
+                case 'ninja_hood':
+                    hatSVG = `
+                        <path d="M 72 52 C 72 26, 128 26, 128 52 L 128 84 L 72 84 Z" fill="${h.hatColor}" />
+                        <rect x="78" y="53" width="44" height="13" rx="6" fill="${h.skin}" />
+                        <rect x="72" y="42" width="56" height="6" fill="#DC2626" />
+                    `;
+                    break;
+                case 'bike_helmet':
+                case 'ski_helmet':
+                case 'hockey_helmet':
+                    hatSVG = `<path d="M 69 44 C 71 20, 129 20, 133 44 L 125 46 L 73 44 Z" fill="${h.hatColor}" />`;
+                    break;
+                case 'boxing_headgear':
+                    hatSVG = `<path d="M 70 58 C 70 24, 130 24, 130 58 L 122 58 L 122 44 L 78 44 L 78 58 Z" fill="${h.hatColor}" />`;
+                    break;
+                case 'karate_band':
+                case 'headband':
+                    hatSVG = `<rect x="72" y="41" width="56" height="6" fill="${h.hatColor}" />`;
+                    break;
+                case 'star_headband':
+                    hatSVG = `
+                        <rect x="72" y="41" width="56" height="5" fill="${h.hatColor}" />
+                        <polygon points="100,22 103,29 110,29 104,33 106,40 100,36 94,40 96,33 90,29 97,29" fill="#FACC15"/>
+                    `;
+                    break;
+                case 'baby_bonnet':
+                    hatSVG = `
+                        <path d="M 71 52 C 71 24, 129 24, 129 52 L 124 44 L 76 44 Z" fill="${h.hatColor}" />
+                        <circle cx="100" cy="24" r="6" fill="#FFFFFF" />
+                    `;
+                    break;
+                case 'montera':
+                    hatSVG = `
+                        <path d="M 62 42 Q 100 22 138 42 Q 134 52 124 48 L 120 38 L 80 38 L 76 48 Q 66 52 62 42 Z" fill="${h.hatColor}" />
+                    `;
+                    break;
+                case 'miner_helmet':
+                    hatSVG = `
+                        <path d="M 70 43 C 70 20, 130 20, 130 43 L 136 46 L 64 46 Z" fill="${h.hatColor}" />
+                        <circle cx="100" cy="31" r="6" fill="#FEF08A" stroke="#0F172A" stroke-width="2" />
+                    `;
+                    break;
+                case 'demon_horns':
+                    hatSVG = `
+                        <path d="M 78 36 Q 62 24 68 10 Q 76 22 86 32 Z" fill="${h.hatColor}" />
+                        <path d="M 122 36 Q 138 24 132 10 Q 124 22 114 32 Z" fill="${h.hatColor}" />
+                    `;
+                    break;
+                case 'ogre_ears':
+                    hatSVG = `
+                        <path d="M 73 56 L 60 50 L 73 64 Z" fill="${h.hatColor}" />
+                        <path d="M 127 56 L 140 50 L 127 64 Z" fill="${h.hatColor}" />
+                    `;
+                    break;
+                case 'bridal_veil':
+                    hatSVG = `
+                        <path d="M 64 44 C 60 18, 140 18, 136 44 L 144 88 L 126 88 L 126 42 L 74 42 L 74 88 L 56 88 Z" fill="#FFFFFF" fill-opacity="0.72" stroke="#E2E8F0" stroke-width="1.2" />
+                        <path d="M 82 36 L 88 26 L 100 22 L 112 26 L 118 36 Z" fill="#FACC15" />
+                    `;
+                    break;
+            }
+
+            return `
+                <g class="playmobil-head">
+                    ${backHair}
+                    ${headBase}
+                    ${frontHair}
+                    ${wrinklesSVG}
+                    ${hatSVG}
+                    ${eyesSVG}
+                    ${mouthSVG}
+                    ${beardSVG}
+                </g>
+            `;
+        }
+
+        /**
+         * RENDERIZADOR DEL BOTÓN DEL CATÁLOGO (SOLO LA CABEZA)
+         */
+        function getHeadOnlySVG(character) {
+            return `
+                <svg viewBox="48 4 104 102" class="w-full h-full overflow-visible">
+                    ${renderHeadSVGContent(character.head)}
+                </svg>
+            `;
+        }
+
+        /**
+         * RENDERIZADOR DE ACCESORIOS DE MANO
+         */
+        function renderPropSVG(prop, offsetX = 136, offsetY = 110) {
+            switch (prop) {
+                case 'axe':
+                    return `<g transform="translate(${offsetX}, ${offsetY - 15})"><rect x="4" y="10" width="5" height="72" rx="2" fill="#92400E" /><path d="M 4 12 L 22 4 L 22 26 L 4 20 Z" fill="#94A3B8" /><path d="M 4 14 L -8 10 L -8 22 L 4 18 Z" fill="#EF4444" /></g>`;
+                case 'stop_sign':
+                    return `<g transform="translate(${offsetX}, ${offsetY - 14})"><rect x="6" y="24" width="4" height="55" rx="2" fill="#CBD5E1" /><circle cx="8" cy="18" r="15" fill="#EF4444" stroke="#FFFFFF" stroke-width="3" /><rect x="0" y="15" width="16" height="6" rx="1" fill="#FFFFFF" /></g>`;
+                case 'clipboard':
+                case 'school_book':
+                    return `<g transform="translate(${offsetX - 4}, ${offsetY + 14})"><rect x="0" y="0" width="22" height="28" rx="3" fill="#0072CE" /><rect x="3" y="4" width="16" height="21" rx="1" fill="#FFFFFF" /></g>`;
+                case 'flag':
+                    return `<g transform="translate(${offsetX + 2}, ${offsetY - 34})"><rect x="0" y="0" width="4" height="98" rx="2" fill="#CBD5E1" /><rect x="4" y="4" width="32" height="20" rx="2" fill="#0072CE" /><circle cx="20" cy="14" r="5" fill="#FACC15" /></g>`;
+                case 'pan':
+                    return `<g transform="translate(${offsetX - 4}, ${offsetY + 34})"><rect x="0" y="4" width="18" height="4" rx="2" fill="#1E293B" /><ellipse cx="28" cy="6" rx="14" ry="6" fill="#334155" /><ellipse cx="28" cy="5" rx="9" ry="3" fill="#FACC15" /></g>`;
+                case 'pet_bottle':
+                case 'baby_bottle':
+                    return `<g transform="translate(${offsetX}, ${offsetY + 20})"><rect x="2" y="6" width="10" height="18" rx="3" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/><rect x="3" y="2" width="8" height="4" fill="#38BDF8"/><circle cx="7" cy="0" r="2.5" fill="#FDE68A"/></g>`;
+                case 'briefcase':
+                    return `<g transform="translate(${offsetX - 6}, ${offsetY + 36})"><rect x="0" y="4" width="26" height="18" rx="3" fill="#1E293B"/><path d="M 8 4 L 8 0 L 18 0 L 18 4" stroke="#1E293B" stroke-width="2" fill="none"/></g>`;
+                case 'blueprints':
+                    return `<g transform="translate(${offsetX - 2}, ${offsetY + 12})"><rect x="0" y="0" width="10" height="36" rx="3" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/></g>`;
+                case 'palette':
+                    return `<g transform="translate(${offsetX - 10}, ${offsetY + 24})"><ellipse cx="16" cy="14" rx="16" ry="12" fill="#FDE68A" /><circle cx="10" cy="10" r="3" fill="#EF4444" /><circle cx="18" cy="8" r="3" fill="#3B82F6" /><circle cx="24" cy="14" r="3" fill="#10B981" /></g>`;
+                case 'wrench':
+                    return `<g transform="translate(${offsetX}, ${offsetY + 10})"><rect x="4" y="6" width="5" height="32" rx="2" fill="#94A3B8"/><circle cx="6.5" cy="5" r="6" fill="#94A3B8"/><circle cx="6.5" cy="4" r="2.5" fill="#F1F5F9"/></g>`;
+                case 'sword_shield':
+                    return `<g transform="translate(36, 124)"><path d="M 0 0 L 32 0 L 30 34 L 16 48 L 2 34 Z" fill="#DC2626" stroke="#FACC15" stroke-width="3"/><circle cx="16" cy="20" r="7" fill="#FACC15" /></g><g transform="translate(138, 92)"><polygon points="6,0 10,6 10,48 2,48 2,6" fill="#E2E8F0" /><rect x="-4" y="48" width="20" height="4" rx="2" fill="#FACC15" /><rect x="4" y="52" width="4" height="14" fill="#78350F" /></g>`;
+                case 'wand':
+                    return `<g transform="translate(${offsetX}, ${offsetY + 4}) rotate(18)"><rect x="6" y="12" width="3.5" height="46" rx="1.5" fill="#FBCFE8" /><polygon points="7.5,0 10,6 16,6 11,10 13,16 7.5,12 2,16 4,10 -1,6 5,6" fill="#FACC15" /></g>`;
+                case 'staff':
+                    return `<g transform="translate(${offsetX + 2}, ${offsetY - 38})"><rect x="4" y="18" width="5" height="145" rx="2" fill="#78350F" /><circle cx="6.5" cy="12" r="10" fill="#38BDF8" stroke="#FACC15" stroke-width="2.5" /></g>`;
+                case 'fan':
+                    return `<g transform="translate(${offsetX - 8}, ${offsetY + 20})"><path d="M 14 24 L 0 6 Q 14 -2 28 6 Z" fill="#F472B6" stroke="#FACC15" stroke-width="2"/></g>`;
+                case 'halberd':
+                case 'trident':
+                case 'viking_axe':
+                    return `<g transform="translate(${offsetX + 1}, ${offsetY - 24})"><rect x="5" y="10" width="5" height="90" rx="2" fill="#78350F" /><path d="M -6 14 L 7.5 0 L 21 14 Z" fill="#FACC15"/></g>`;
+                case 'bow':
+                    return `<g transform="translate(${offsetX}, ${offsetY - 10})"><path d="M 4 0 Q 26 32 4 64" stroke="#78350F" stroke-width="4" fill="none"/><line x1="4" y1="0" x2="4" y2="64" stroke="#FFFFFF" stroke-width="1.2"/></g>`;
+                case 'broom':
+                    return `<g transform="translate(${offsetX}, ${offsetY - 12})"><rect x="6" y="0" width="4" height="75" fill="#78350F"/><path d="M 0 70 L 16 70 L 20 92 L -4 92 Z" fill="#D97706"/></g>`;
+                case 'magic_lamp':
+                    return `<g transform="translate(${offsetX - 6}, ${offsetY + 26})"><ellipse cx="14" cy="12" rx="12" ry="7" fill="#FACC15"/><path d="M 24 10 L 32 4 L 26 14 Z" fill="#FACC15"/></g>`;
+                case 'cutlass':
+                case 'katana':
+                    return `<g transform="translate(${offsetX}, ${offsetY - 16})"><rect x="4" y="0" width="4" height="54" rx="1" fill="#E2E8F0" /><rect x="0" y="54" width="12" height="3" fill="#FACC15" /><rect x="4" y="57" width="4" height="16" fill="#451A03" /></g>`;
+                case 'magnifier':
+                    return `<g transform="translate(${offsetX - 2}, ${offsetY + 12})"><rect x="8" y="22" width="4" height="22" rx="2" fill="#451A03" /><circle cx="10" cy="12" r="11" fill="#BAE6FD" fill-opacity="0.6" stroke="#D97706" stroke-width="3"/></g>`;
+                case 'scepter':
+                    return `<g transform="translate(${offsetX + 2}, ${offsetY - 24})"><rect x="4" y="16" width="4.5" height="82" rx="2" fill="#FACC15" /><circle cx="6.2" cy="10" r="8" fill="none" stroke="#FACC15" stroke-width="3"/></g>`;
+                case 'lasso':
+                    return `<g transform="translate(${offsetX - 4}, ${offsetY + 16})"><ellipse cx="14" cy="16" rx="12" ry="16" fill="none" stroke="#D97706" stroke-width="3"/></g>`;
+                case 'camera':
+                    return `<g transform="translate(${offsetX - 6}, ${offsetY + 22})"><rect x="0" y="4" width="24" height="16" rx="3" fill="#1E293B"/><circle cx="12" cy="12" r="5" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1.5"/></g>`;
+                case 'torch':
+                    return `<g transform="translate(${offsetX}, ${offsetY})"><rect x="5" y="16" width="5" height="40" fill="#78350F"/><path d="M 2 16 Q 7.5 0 13 16 Z" fill="#F97316"/></g>`;
+                case 'coffee_cup':
+                    return `<g transform="translate(${offsetX - 2}, ${offsetY + 24})"><path d="M 2 4 L 16 4 L 14 20 L 4 20 Z" fill="#FFFFFF" stroke="#78350F" stroke-width="1.5"/><rect x="1" y="2" width="16" height="3" fill="#78350F"/></g>`;
+                case 'microphone':
+                    return `<g transform="translate(${offsetX}, ${offsetY + 10})"><rect x="5" y="10" width="4" height="24" rx="2" fill="#1E293B"/><circle cx="7" cy="7" r="6" fill="#94A3B8"/></g>`;
+                case 'watering_can':
+                    return `<g transform="translate(${offsetX - 6}, ${offsetY + 24})"><rect x="4" y="8" width="18" height="16" rx="3" fill="#22C55E"/><path d="M 22 18 L 32 10" stroke="#22C55E" stroke-width="3"/></g>`;
+                case 'letter':
+                    return `<g transform="translate(${offsetX - 4}, ${offsetY + 24})"><rect x="0" y="0" width="22" height="14" rx="2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/><path d="M 0 0 L 11 8 L 22 0" stroke="#EF4444" stroke-width="1.5" fill="none"/></g>`;
+                case 'skateboard':
+                case 'scooter':
+                    return `<g transform="translate(${offsetX - 4}, ${offsetY + 34})"><rect x="0" y="0" width="16" height="68" rx="8" fill="#0072CE" stroke="#FACC15" stroke-width="2"/><circle cx="2" cy="14" r="3.5" fill="#EF4444" /><circle cx="14" cy="14" r="3.5" fill="#EF4444" /><circle cx="2" cy="54" r="3.5" fill="#EF4444" /><circle cx="14" cy="54" r="3.5" fill="#EF4444" /></g>`;
+                case 'guitar':
+                    return `<g transform="translate(76, 128) rotate(-22)"><path d="M 10 20 C 0 18, -2 34, 8 38 C 2 46, 14 54, 24 46 C 34 54, 46 46, 40 38 C 50 34, 48 18, 38 20 Z" fill="#EF4444" stroke="#FFFFFF" stroke-width="2"/><rect x="21" y="-16" width="6" height="40" fill="#78350F" /></g>`;
+                case 'dog_leash':
+                    return `<g transform="translate(${offsetX - 2}, ${offsetY + 24})"><path d="M 4 0 Q 12 24 4 46" stroke="#EF4444" stroke-width="3" fill="none"/><rect x="0" y="44" width="12" height="5" rx="2" fill="#FDE68A"/></g>`;
+                case 'soccer_ball':
+                    return `<g transform="translate(${offsetX - 4}, ${offsetY + 26})"><circle cx="12" cy="12" r="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/><circle cx="12" cy="12" r="4" fill="#1E293B"/></g>`;
+                case 'tennis_racket':
+                    return `<g transform="translate(${offsetX - 2}, ${offsetY - 4})"><rect x="8" y="26" width="4" height="22" fill="#1E293B"/><ellipse cx="10" cy="14" rx="10" ry="14" fill="none" stroke="#10B981" stroke-width="3"/></g>`;
+                case 'trophy':
+                    return `<g transform="translate(${offsetX - 8}, ${offsetY + 12})"><path d="M 4 4 L 24 4 L 20 20 L 8 20 Z" fill="#FACC15"/><rect x="12" y="20" width="4" height="8" fill="#FACC15" /><rect x="7" y="28" width="14" height="5" rx="1" fill="#78350F" /></g>`;
+                case 'basketball':
+                    return `<g transform="translate(${offsetX - 4}, ${offsetY + 26})"><circle cx="12" cy="12" r="12" fill="#F97316" stroke="#7C2D12" stroke-width="1.5"/><line x1="0" y1="12" x2="24" y2="12" stroke="#7C2D12" stroke-width="1.2"/></g>`;
+                case 'ski_poles':
+                case 'hockey_stick':
+                case 'walking_cane':
+                    return `<g transform="translate(${offsetX + 2}, ${offsetY + 18})"><rect x="4" y="0" width="4.5" height="90" rx="2" fill="#78350F"/><path d="M 0 2 Q 6.5 -4 12 2" stroke="#78350F" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
+                case 'ribbon':
+                    return `<g transform="translate(${offsetX}, ${offsetY + 10})"><rect x="4" y="0" width="3" height="26" fill="#FFFFFF"/><path d="M 5 0 Q 24 -12 18 14 Q 12 36 30 28" stroke="#EC4899" stroke-width="3" fill="none"/></g>`;
+                case 'surfboard':
+                    return `<g transform="translate(${offsetX - 2}, ${offsetY - 24})"><ellipse cx="14" cy="60" rx="13" ry="60" fill="#FACC15" stroke="#0284C7" stroke-width="2.5"/><line x1="14" y1="2" x2="14" y2="118" stroke="#EF4444" stroke-width="3"/></g>`;
+                case 'rattle':
+                    return `<g transform="translate(${offsetX - 4}, ${offsetY + 10})"><rect x="6" y="10" width="4" height="16" rx="2" fill="#FFFFFF"/><circle cx="8" cy="8" r="7" fill="#FACC15"/></g>`;
+                case 'teddy_bear':
+                    return `<g transform="translate(${offsetX - 6}, ${offsetY + 12})"><circle cx="12" cy="10" r="7" fill="#92400E"/><circle cx="6" cy="4" r="3" fill="#92400E"/><circle cx="18" cy="4" r="3" fill="#92400E"/><ellipse cx="12" cy="22" rx="8" ry="9" fill="#92400E"/></g>`;
+                case 'flowers':
+                    return `<g transform="translate(${offsetX - 6}, ${offsetY + 12})"><path d="M 6 32 L 12 16 L 18 32" stroke="#16A34A" stroke-width="2.5" fill="none"/><circle cx="8" cy="14" r="5" fill="#F43F5E"/><circle cx="16" cy="14" r="5" fill="#FACC15"/><circle cx="12" cy="8" r="5" fill="#EC4899"/></g>`;
+                case 'basket':
+                    return `<g transform="translate(${offsetX - 6}, ${offsetY + 26})"><path d="M 2 10 L 24 10 L 20 24 L 6 24 Z" fill="#D97706"/><path d="M 4 10 Q 13 -2 22 10" stroke="#92400E" stroke-width="2" fill="none"/></g>`;
+                case 'violin':
+                    return `<g transform="translate(${offsetX - 8}, ${offsetY + 12}) rotate(-25)"><ellipse cx="12" cy="24" rx="8" ry="11" fill="#B45309" stroke="#78350F" stroke-width="1.5"/><rect x="10" y="0" width="4" height="16" fill="#451A03"/></g>`;
+                case 'cape_prop':
+                    return `<g transform="translate(${offsetX - 4}, ${offsetY + 24})"><path d="M 2 0 L 22 4 L 26 36 L 0 32 Z" fill="#EC4899" stroke="#FACC15" stroke-width="1.5"/></g>`;
+                case 'pipe_wrench':
+                    return `<g transform="translate(${offsetX}, ${offsetY + 8})"><rect x="4" y="8" width="5" height="34" rx="2" fill="#DC2626"/><path d="M 0 10 L 14 10 L 14 2 L 4 2 Z" fill="#64748B"/></g>`;
+                case 'pickaxe':
+                    return `<g transform="translate(${offsetX - 2}, ${offsetY - 12})"><rect x="8" y="8" width="4.5" height="68" rx="2" fill="#78350F"/><path d="M -8 14 Q 10 2 28 14" stroke="#64748B" stroke-width="5" fill="none" stroke-linecap="round"/></g>`;
+                case 'binoculars':
+                    return `<g transform="translate(${offsetX - 4}, ${offsetY + 22})"><rect x="2" y="4" width="8" height="16" rx="2" fill="#1E293B"/><rect x="12" y="4" width="8" height="16" rx="2" fill="#1E293B"/><rect x="8" y="8" width="6" height="4" fill="#475569"/></g>`;
+                case 'steering_wheel':
+                    return `<g transform="translate(${offsetX - 8}, ${offsetY + 18})"><circle cx="14" cy="14" r="13" fill="none" stroke="#1E293B" stroke-width="3.5"/><circle cx="14" cy="14" r="3.5" fill="#1E293B"/><line x1="2" y1="14" x2="26" y2="14" stroke="#1E293B" stroke-width="2.5"/></g>`;
+                case 'club':
+                    return `<g transform="translate(${offsetX - 2}, ${offsetY - 10})"><path d="M 6 58 L 10 58 L 16 8 Q 10 0 2 8 Z" fill="#78350F" stroke="#451A03" stroke-width="1.5"/></g>`;
+                default:
+                    return '';
+            }
+        }
+
+        /**
+         * RENDERIZADOR DE CUERPO COMPLETO CON PROPORCIONES REALISTAS PLAYMOBIL
+         * - baby: ~48% altura (cuerpo redondeado sin cintura, piernas cortitas)
+         * - child: ~72% altura (torso más corto, piernas fijas infantiles)
+         * - adult / senior: 100% altura estándar Playmobil
+         */
+        function getFullBodySVG(character) {
+            const b = character.body;
+            const scale = character.scale || 'adult';
+            const headFragment = renderHeadSVGContent(character.head);
+
+            // ---------------- CASO 1: BEBÉ PLAYMOBIL (48% de altura) ----------------
+            if (scale === 'baby') {
+                const propSVG = renderPropSVG(b.prop, 128, 126);
+                return `
+                    <svg viewBox="20 35 160 205" class="w-full h-full overflow-visible">
+                        <g transform="translate(0, 74)">
+                            <!-- Piernitas regordetas de bebé -->
+                            <rect x="79" y="132" width="18" height="24" rx="8" fill="${b.legColor}" />
+                            <rect x="103" y="132" width="18" height="24" rx="8" fill="${b.legColor}" />
+                            <!-- Bracitos cortos -->
+                            <path d="M 80 96 Q 64 102 65 122" stroke="${b.armColor}" stroke-width="9" fill="none" stroke-linecap="round"/>
+                            <path d="M 120 96 Q 136 102 135 122" stroke="${b.armColor}" stroke-width="9" fill="none" stroke-linecap="round"/>
+                            <!-- Torso regordete de bebé -->
+                            <rect x="77" y="90" width="46" height="46" rx="18" fill="${b.torsoColor}" />
+                            ${b.torsoDetail === 'baby_diaper_bib' ? `
+                                <path d="M 86 92 Q 100 114 114 92 Z" fill="#F472B6" />
+                                <path d="M 77 120 L 123 120 L 120 136 L 80 136 Z" fill="#FFFFFF" />
+                            ` : `
+                                <circle cx="100" cy="110" r="6" fill="#FFFFFF" />
+                            `}
+                            <!-- Cabeza encajada -->
+                            ${headFragment}
+                            ${propSVG}
+                        </g>
+                    </svg>
+                `;
+            }
+
+            // ---------------- CASO 2: NIÑO / NIÑA PLAYMOBIL (72% de altura) ----------------
+            if (scale === 'child') {
+                const propSVG = renderPropSVG(b.prop, 130, 114);
+                return `
+                    <svg viewBox="20 20 160 225" class="w-full h-full overflow-visible">
+                        <g transform="translate(0, 38)">
+                            <!-- Piernas infantiles más cortas -->
+                            <rect x="78" y="148" width="20" height="38" rx="4" fill="${b.legColor}" />
+                            <path d="M 76 180 L 98 180 L 98 192 Q 87 195 75 192 Z" fill="${b.bootColor}" />
+                            <rect x="102" y="148" width="20" height="38" rx="4" fill="${b.legColor}" />
+                            <path d="M 102 180 L 124 180 Q 125 192 113 195 L 102 192 Z" fill="${b.bootColor}" />
+                            <line x1="100" y1="148" x2="100" y2="190" stroke="rgba(0,0,0,0.25)" stroke-width="2" />
+
+                            <!-- Brazos infantiles -->
+                            <path d="M 78 100 Q 62 104 60 134 L 70 134 Q 72 114 80 110 Z" fill="${b.armColor}" />
+                            <path d="M 60 134 C 57 142, 70 144, 70 134" stroke="${b.handColor}" stroke-width="5" fill="none" stroke-linecap="round"/>
+                            <path d="M 122 100 Q 138 104 140 134 L 130 134 Q 128 114 120 110 Z" fill="${b.armColor}" />
+                            <path d="M 130 134 C 130 144, 143 142, 140 134" stroke="${b.handColor}" stroke-width="5" fill="none" stroke-linecap="round"/>
+
+                            <!-- Torso infantil más compacto -->
+                            <path d="M 79 96 L 121 96 L 126 148 L 74 148 Z" fill="${b.torsoColor}" />
+                            <rect x="74" y="144" width="52" height="6" rx="2" fill="${b.beltColor}" />
+                            ${b.torsoDetail === 'kid_heart' ? `<circle cx="100" cy="120" r="7" fill="#FFFFFF"/>` : ''}
+                            ${b.torsoDetail === 'kid_stripes' ? `<rect x="77" y="116" width="46" height="6" fill="#FACC15"/>` : ''}
+
+                            ${headFragment}
+                            ${propSVG}
+                        </g>
+                    </svg>
+                `;
+            }
+
+            // ---------------- CASO 3: ADULTO Y ABUELOS PLAYMOBIL (100% estándar) ----------------
+            const backWingsSVG = b.backWings === 'fairy' ? `
+                <g opacity="0.78">
+                    <path d="M 85 112 C 35 75, 25 135, 78 140 Z" fill="#A5F3FC" stroke="#38BDF8" stroke-width="2"/>
+                    <path d="M 115 112 C 165 75, 175 135, 122 140 Z" fill="#A5F3FC" stroke="#38BDF8" stroke-width="2"/>
+                </g>
+            ` : b.backWings === 'dragon' ? `
+                <g>
+                    <path d="M 84 110 L 34 78 L 46 136 L 80 138 Z" fill="#991B1B" stroke="#F59E0B" stroke-width="2"/>
+                    <path d="M 116 110 L 166 78 L 154 136 L 120 138 Z" fill="#991B1B" stroke="#F59E0B" stroke-width="2"/>
+                </g>
+            ` : '';
+
+            // Detalle especial para Madre con Portabebés o detalles de vestimenta
+            let torsoDetailsSVG = '';
+            if (b.torsoDetail === 'baby_carrier') {
+                torsoDetailsSVG = `
+                    <rect x="82" y="112" width="36" height="44" rx="10" fill="#7C3AED" stroke="#FBCFE8" stroke-width="2"/>
+                    <circle cx="100" cy="112" r="11" fill="#FFE0BD"/>
+                    <circle cx="96" cy="111" r="1.5" fill="#1E293B"/>
+                    <circle cx="104" cy="111" r="1.5" fill="#1E293B"/>
+                    <path d="M 97 115 Q 100 118 103 115" stroke="#1E293B" stroke-width="1.3" fill="none"/>
+                `;
+            } else if (b.torsoDetail === 'grandma_shawl') {
+                torsoDetailsSVG = `
+                    <path d="M 76 98 L 100 134 L 124 98 Z" fill="#FBCFE8" />
+                `;
+            } else if (b.torsoDetail === 'grandpa_vest') {
+                torsoDetailsSVG = `
+                    <path d="M 90 98 L 100 124 L 110 98 Z" fill="#FEF3C7" />
+                    <circle cx="100" cy="132" r="2.2" fill="#FEF3C7" />
+                    <circle cx="100" cy="146" r="2.2" fill="#FEF3C7" />
+                `;
+            } else if (['firefighter_stripes', 'vest_stripes'].includes(b.torsoDetail)) {
+                torsoDetailsSVG = `
+                    <rect x="73" y="138" width="54" height="7" fill="#FACC15" />
+                    <rect x="71" y="152" width="58" height="7" fill="#FACC15" />
+                `;
+            } else if (b.torsoDetail === 'jersey_10') {
+                torsoDetailsSVG = `
+                    <text x="100" y="136" text-anchor="middle" fill="#FACC15" font-family="Fredoka, sans-serif" font-weight="bold" font-size="22">10</text>
+                `;
+            } else if (b.torsoDetail === 'basketball_jersey') {
+                torsoDetailsSVG = `
+                    <text x="100" y="136" text-anchor="middle" fill="#FACC15" font-family="Fredoka, sans-serif" font-weight="bold" font-size="20">23</text>
+                `;
+            } else if (b.torsoDetail === 'swimmer_medal') {
+                torsoDetailsSVG = `
+                    <path d="M 88 98 L 100 124 L 112 98" stroke="#0072CE" stroke-width="3" fill="none"/>
+                    <circle cx="100" cy="128" r="7" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5"/>
+                `;
+            } else if (b.torsoDetail === 'doctor_coat') {
+                torsoDetailsSVG = `
+                    <path d="M 92 98 L 100 116 L 108 98 Z" fill="#2DD4BF" />
+                    <path d="M 88 100 Q 86 128 100 130 Q 114 128 112 100" stroke="#334155" stroke-width="2.5" fill="none" />
+                `;
+            } else if (b.torsoDetail === 'police_badge' || b.torsoDetail === 'pilot_stripes') {
+                torsoDetailsSVG = `
+                    <polygon points="88,116 91,121 96,121 92,125 93,130 88,127 83,130 84,125 80,121 85,121" fill="#FACC15" />
+                `;
+            } else if (b.torsoDetail === 'wizard_stars') {
+                torsoDetailsSVG = `
+                    <polygon points="88,120 90,125 95,125 91,128 92,133 88,130 84,133 85,128 81,125 86,125" fill="#FACC15" />
+                    <circle cx="108" cy="142" r="3" fill="#FACC15" />
+                `;
+            } else if (b.torsoDetail === 'knight_crest' || b.torsoDetail === 'dragon_scales' || b.torsoDetail === 'unicorn_crest') {
+                torsoDetailsSVG = `
+                    <path d="M 88 112 L 112 112 L 110 134 L 100 144 L 90 134 Z" fill="#FACC15" />
+                `;
+            } else if (b.torsoDetail === 'overalls') {
+                torsoDetailsSVG = `
+                    <rect x="82" y="114" width="36" height="48" rx="3" fill="${b.torsoColor}" stroke="rgba(0,0,0,0.2)" stroke-width="1.5"/>
+                    <circle cx="87" cy="118" r="2.5" fill="#FACC15"/>
+                    <circle cx="113" cy="118" r="2.5" fill="#FACC15"/>
+                `;
+            } else if (b.torsoDetail === 'artist_stripes') {
+                torsoDetailsSVG = `
+                    <line x1="76" y1="116" x2="124" y2="116" stroke="#1E3A8A" stroke-width="3.5" />
+                    <line x1="74" y1="130" x2="126" y2="130" stroke="#1E3A8A" stroke-width="3.5" />
+                    <line x1="72" y1="144" x2="128" y2="144" stroke="#1E3A8A" stroke-width="3.5" />
+                `;
+            } else if (b.torsoDetail === 'torero_suit') {
+                torsoDetailsSVG = `
+                    <path d="M 82 102 L 82 158 M 118 102 L 118 158" stroke="#FACC15" stroke-width="3" stroke-dasharray="4 3"/>
+                    <circle cx="100" cy="112" r="3" fill="#0F172A"/>
+                `;
+            } else if (b.torsoDetail === 'camo_uniform') {
+                torsoDetailsSVG = `
+                    <circle cx="88" cy="122" r="6" fill="#14532D" />
+                    <circle cx="112" cy="138" r="7" fill="#14532D" />
+                    <circle cx="94" cy="150" r="5" fill="#713F12" />
+                `;
+            } else if (b.torsoDetail === 'wedding_dress') {
+                torsoDetailsSVG = `
+                    <path d="M 74 164 L 126 164 L 136 232 L 64 232 Z" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" />
+                    <path d="M 88 104 Q 100 118 112 104" stroke="#F472B6" stroke-width="2" fill="none" />
+                `;
+            } else if (b.torsoDetail === 'groom_tux') {
+                torsoDetailsSVG = `
+                    <path d="M 90 98 L 100 136 L 110 98 Z" fill="#FFFFFF" />
+                    <polygon points="94,104 100,107 94,110" fill="#0F172A" />
+                    <polygon points="106,104 100,107 106,110" fill="#0F172A" />
+                    <circle cx="108" cy="118" r="3" fill="#F43F5E" />
+                `;
+            }
+
+            const propSVG = renderPropSVG(b.prop, 136, 110);
+
+            return `
+                <svg viewBox="20 4 160 245" class="w-full h-full overflow-visible">
+                    ${backWingsSVG}
+
+                    <!-- Piernas rígidas Playmobil -->
+                    <g class="playmobil-legs">
+                        <rect x="75" y="168" width="23" height="58" rx="4" fill="${b.legColor}" />
+                        <path d="M 73 220 L 98 220 L 98 234 Q 85 238 71 234 Q 68 226 73 220 Z" fill="${b.bootColor}" />
+                        <rect x="102" y="168" width="23" height="58" rx="4" fill="${b.legColor}" />
+                        <path d="M 102 220 L 127 220 Q 132 226 129 234 Q 115 238 102 234 Z" fill="${b.bootColor}" />
+                        <line x1="100" y1="168" x2="100" y2="232" stroke="rgba(0,0,0,0.28)" stroke-width="2.5" />
+                    </g>
+
+                    <!-- Brazos articulados y manos en pinza C -->
+                    <g class="playmobil-arms">
+                        <path d="M 76 102 Q 56 106 54 146 L 66 146 Q 68 118 78 114 Z" fill="${b.armColor}" />
+                        <path d="M 54 146 C 50 156, 66 158, 66 146" stroke="${b.handColor}" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+                        <path d="M 124 102 Q 144 106 146 146 L 134 146 Q 132 118 122 114 Z" fill="${b.armColor}" />
+                        <path d="M 134 146 C 134 158, 150 156, 146 146" stroke="${b.handColor}" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+                    </g>
+
+                    <!-- Torso trapezoidal -->
+                    <g class="playmobil-torso">
+                        <path d="M 77 98 L 123 98 L 130 166 L 70 166 Z" fill="${b.torsoColor}" />
+                        <path d="M 86 98 Q 100 105 114 98" stroke="${b.collarColor}" stroke-width="4" fill="none" />
+                        ${torsoDetailsSVG}
+                        <rect x="70" y="162" width="60" height="8" rx="2" fill="${b.beltColor}" />
+                        <rect x="95" y="161" width="10" height="10" rx="2" fill="#FACC15" stroke="#78350F" stroke-width="1"/>
+                    </g>
+
+                    ${headFragment}
+                    ${propSVG}
+                </svg>
+            `;
+        }
+
+        // ================= ESTADO DE LA APLICACIÓN =================
+        let selectedId = CLICK_CHARACTERS[0].id;
+        let isFlipped = false;
+        const ZOOM_LEVELS = [1, 1.25, 1.5];
+        let zoomIndex = 0;
+        let searchQuery = '';
+
+        // Referencias al DOM (se resuelven de forma segura en initApp)
+        let catalogContainer = null;
+        let categoryPills = null;
+        let searchInput = null;
+        let clearSearchBtn = null;
+        let fullBodyContainer = null;
+        let figureStage = null;
+        let detailName = null;
+        let detailAge = null;
+        let detailCategory = null;
+        let detailAccessory = null;
+        let detailDesc = null;
+        let detailCode = null;
+        let showcaseSection = null;
+        let stageHalo = null;
+        let zoomLabel = null;
+
+        // Metadatos de las 6 categorías (en el orden solicitado: Familia en 2ª posición)
+        const CATEGORY_META = {
+            'Profesiones': { icon: '🚒', badgeBg: 'bg-blue-100 text-[#0072CE]' },
+            'Familia': { icon: '👨‍👩‍👧‍👦', badgeBg: 'bg-rose-100 text-rose-700' },
+            'Personajes de Fantasía': { icon: '✨', badgeBg: 'bg-purple-100 text-purple-700' },
+            'Aventura e Historia': { icon: '🧭', badgeBg: 'bg-amber-100 text-amber-800' },
+            'Vida Urbana': { icon: '🏙️', badgeBg: 'bg-teal-100 text-teal-800' },
+            'Deportes': { icon: '⚽', badgeBg: 'bg-emerald-100 text-emerald-800' }
+        };
+
+        const SCALE_LABELS = {
+            baby: { text: 'Bebé (Escala 48%)', style: 'bg-sky-100 text-sky-800' },
+            child: { text: 'Infantil (Escala 72%)', style: 'bg-emerald-100 text-emerald-800' },
+            adult: { text: 'Adulto (Escala 100%)', style: 'bg-amber-100 text-amber-800' },
+            senior: { text: 'Abuelo/a (Escala 100%)', style: 'bg-purple-100 text-purple-800' }
+        };
+
+        /**
+         * Construye las 6 píldoras de navegación rápida mostrando el conteo (10)
+         */
+        function renderCategoryPills() {
+            if (!categoryPills) return;
+            const categories = Object.keys(CATEGORY_META);
+            categoryPills.innerHTML = categories.map(cat => {
+                const meta = CATEGORY_META[cat];
+                const count = CLICK_CHARACTERS.filter(c => c.category === cat).length;
+                const slug = cat.toLowerCase().replace(/\s+/g, '-');
+                return `
+                    <button data-target="block-${slug}" class="pill-jump shrink-0 px-2.5 py-1 rounded-full bg-white hover:bg-[#0072CE] hover:text-white text-slate-600 border border-slate-200 font-medium transition cursor-pointer flex items-center gap-1">
+                        <span>${meta.icon}</span>
+                        <span>${cat}</span>
+                        <span class="text-[10px] font-bold opacity-75">(${count})</span>
+                    </button>
+                `;
+            }).join('');
+
+            document.querySelectorAll('.pill-jump').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetEl = document.getElementById(btn.dataset.target);
+                    if (targetEl) {
+                        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                });
+            });
+        }
+
+        /**
+         * Renderiza el catálogo izquierdo con los 6 bloques de 10 cabezas cada uno
+         */
+        function renderCatalog() {
+            if (!catalogContainer) return;
+            const filtered = CLICK_CHARACTERS.filter(c =>
+                c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                c.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                c.accessory.toLowerCase().includes(searchQuery.toLowerCase())
+            );
+
+            if (filtered.length === 0) {
+                catalogContainer.innerHTML = `
+                    <div class="text-center py-12 px-4">
+                        <div class="text-4xl mb-2">🔍</div>
+                        <p class="font-play font-semibold text-slate-700">No encontramos ningún clic con "${searchQuery}"</p>
+                        <p class="text-xs text-slate-500 mt-1">Prueba con otro término como bebé, futbolista, dragón o abuelo.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const grouped = {};
+            Object.keys(CATEGORY_META).forEach(cat => {
+                grouped[cat] = [];
+            });
+            filtered.forEach(char => {
+                if (!grouped[char.category]) grouped[char.category] = [];
+                grouped[char.category].push(char);
+            });
+
+            catalogContainer.innerHTML = Object.entries(grouped)
+                .filter(([, chars]) => chars.length > 0)
+                .map(([category, chars]) => {
+                const meta = CATEGORY_META[category] || { icon: '⭐', badgeBg: 'bg-slate-100 text-slate-700' };
+                const slug = category.toLowerCase().replace(/\s+/g, '-');
+
+                const buttonsHTML = chars.map(char => {
+                    const isSelected = char.id === selectedId;
+                    const headScaleClass = char.scale === 'baby' ? 'scale-75' : char.scale === 'child' ? 'scale-90' : 'scale-100';
+
+                    return `
+                        <button 
+                            type="button"
+                            data-id="${char.id}"
+                            aria-label="Seleccionar ${char.name}"
+                            class="head-btn group relative flex flex-col items-center p-2.5 sm:p-3 rounded-2xl transition-all duration-200 cursor-pointer focus:outline-none ${
+                                isSelected 
+                                    ? 'bg-blue-50/90 ring-3 ring-[#0072CE] shadow-md scale-[1.03]' 
+                                    : 'bg-slate-50 hover:bg-white border border-slate-200/80 hover:border-blue-300 hover:shadow-md hover:-translate-y-0.5'
+                            }"
+                        >
+                            ${isSelected ? `
+                                <span class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow text-xs font-bold z-10">✓</span>
+                            ` : ''}
+                            
+                            <!-- Contenedor que muestra ÚNICAMENTE LA CABEZA del clic -->
+                            <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center p-1 transition-transform duration-200 group-hover:scale-105 ${
+                                isSelected ? 'bg-white shadow-inner' : 'bg-white/80'
+                            }">
+                                <div class="w-full h-full ${headScaleClass}">
+                                    ${getHeadOnlySVG(char)}
+                                </div>
+                            </div>
+
+                            <span class="mt-2 text-xs font-semibold text-center leading-tight line-clamp-1 ${
+                                isSelected ? 'text-[#0072CE]' : 'text-slate-700 group-hover:text-slate-900'
+                            }">
+                                ${char.name}
+                            </span>
+                        </button>
+                    `;
+                }).join('');
+
+                return `
+                    <div id="block-${slug}" class="scroll-mt-4">
+                        <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <span class="text-lg">${meta.icon}</span>
+                                <h3 class="font-play font-bold text-base sm:text-lg text-slate-800">${category}</h3>
+                            </div>
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${meta.badgeBg}">
+                                ${chars.length} ${chars.length === 1 ? 'clic' : 'clics'}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+                            ${buttonsHTML}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.querySelectorAll('.head-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectCharacter(btn.dataset.id);
+                });
+            });
+        }
+
+        /**
+         * Actualiza el panel derecho con el muñeco seleccionado de cuerpo completo
+         */
+        function selectCharacter(id) {
+            selectedId = id;
+            const char = CLICK_CHARACTERS.find(c => c.id === id);
+            if (!char) return;
+
+            renderCatalog();
+
+            if (fullBodyContainer) {
+                fullBodyContainer.classList.remove('animate-click-pop');
+                void fullBodyContainer.offsetWidth;
+                fullBodyContainer.innerHTML = getFullBodySVG(char);
+                fullBodyContainer.classList.add('animate-click-pop');
+            }
+
+            const scaleMeta = SCALE_LABELS[char.scale || 'adult'];
+            if (detailName) detailName.textContent = char.name;
+            if (detailAge) {
+                detailAge.textContent = scaleMeta.text;
+                detailAge.className = `text-[11px] font-bold px-2 py-0.5 rounded-md ${scaleMeta.style}`;
+            }
+            if (detailCategory) detailCategory.textContent = char.category;
+            if (detailAccessory) detailAccessory.textContent = `Accesorio: ${char.accessory}`;
+            if (detailDesc) detailDesc.textContent = char.desc;
+            if (detailCode) detailCode.textContent = char.code;
+        }
+
+        /**
+         * Aplica volteo horizontal y niveles de zoom (1x, 1.25x, 1.5x)
+         */
+        function updateStageTransform() {
+            const scaleX = isFlipped ? -1 : 1;
+            const zoomFactor = ZOOM_LEVELS[zoomIndex];
+            if (zoomLabel) zoomLabel.textContent = `${zoomFactor}x`;
+            if (figureStage) figureStage.style.transform = `scale(${scaleX * zoomFactor}, ${zoomFactor})`;
+        }
+
+        /**
+         * Aplica volteo horizontal y niveles de zoom (1x, 1.25x, 1.5x)
+         */
+        function updateStageTransform() {
+            const scaleX = isFlipped ? -1 : 1;
+            const zoomFactor = ZOOM_LEVELS[zoomIndex];
+            zoomLabel.textContent = `${zoomFactor}x`;
+            figureStage.style.transform = `scale(${scaleX * zoomFactor}, ${zoomFactor})`;
+        }
+
+        // ================= EVENTOS DE CONTROLES =================
+        function bindControlEvents() {
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                    searchQuery = e.target.value;
+                    if (clearSearchBtn) {
+                        clearSearchBtn.classList.toggle('hidden', searchQuery.length === 0);
+                    }
+                    renderCatalog();
+                });
+            }
+
+            if (clearSearchBtn) {
+                clearSearchBtn.addEventListener('click', () => {
+                    searchQuery = '';
+                    if (searchInput) searchInput.value = '';
+                    clearSearchBtn.classList.add('hidden');
+                    renderCatalog();
+                });
+            }
+
+            const flipBtn = document.getElementById('flipBtn');
+            if (flipBtn) {
+                flipBtn.addEventListener('click', () => {
+                    isFlipped = !isFlipped;
+                    updateStageTransform();
+                });
+            }
+
+            const zoomBtn = document.getElementById('zoomBtn');
+            if (zoomBtn) {
+                zoomBtn.addEventListener('click', () => {
+                    zoomIndex = (zoomIndex + 1) % ZOOM_LEVELS.length;
+                    updateStageTransform();
+                });
+            }
+
+            const randomBtn = document.getElementById('randomBtn');
+            if (randomBtn) {
+                randomBtn.addEventListener('click', () => {
+                    const others = CLICK_CHARACTERS.filter(c => c.id !== selectedId);
+                    const randomChar = others[Math.floor(Math.random() * others.length)];
+                    selectCharacter(randomChar.id);
+
+                    const activeBtn = document.querySelector(`.head-btn[data-id="${randomChar.id}"]`);
+                    if (activeBtn) {
+                        activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                });
+            }
+
+            // 4 Escenarios de fondo: Vitrina Blanca, Estudio Azul, Parque Verde, Escenario Nocturno
+            const BG_THEMES = {
+                white: {
+                    classes: 'from-white via-slate-50 to-slate-100',
+                    halo: 'bg-blue-100/50'
+                },
+                sky: {
+                    classes: 'from-sky-50 via-blue-50/70 to-slate-100',
+                    halo: 'bg-white/75'
+                },
+                mint: {
+                    classes: 'from-emerald-50 via-green-50/80 to-lime-50',
+                    halo: 'bg-emerald-100/80'
+                },
+                night: {
+                    classes: 'from-slate-900 via-indigo-950 to-slate-900',
+                    halo: 'bg-sky-400/20'
+                }
+            };
+
+            document.querySelectorAll('.bg-swatch').forEach(swatch => {
+                swatch.addEventListener('click', () => {
+                    const themeKey = swatch.dataset.bg;
+                    const theme = BG_THEMES[themeKey];
+                    if (!theme || !showcaseSection) return;
+
+                    Object.values(BG_THEMES).forEach(t => {
+                        t.classes.split(' ').forEach(cls => showcaseSection.classList.remove(cls));
+                    });
+                    theme.classes.split(' ').forEach(cls => showcaseSection.classList.add(cls));
+
+                    if (stageHalo) {
+                        stageHalo.className = `w-56 h-56 sm:w-72 sm:h-72 rounded-full blur-xl absolute pointer-events-none transition-colors duration-500 ${theme.halo}`;
+                    }
+
+                    document.querySelectorAll('.bg-swatch').forEach(s => {
+                        s.classList.remove('border-2', 'border-[#0072CE]', 'scale-110');
+                        s.classList.add('border', 'border-slate-300');
+                    });
+                    swatch.classList.remove('border', 'border-slate-300');
+                    swatch.classList.add('border-2', 'border-[#0072CE]', 'scale-110');
+                });
+            });
+        }
+
+        // ================= INICIALIZACIÓN =================
+        function initApp() {
+            catalogContainer = document.getElementById('catalogContainer');
+            categoryPills = document.getElementById('categoryPills');
+            searchInput = document.getElementById('searchInput');
+            clearSearchBtn = document.getElementById('clearSearchBtn');
+            fullBodyContainer = document.getElementById('fullBodyContainer');
+            figureStage = document.getElementById('figureStage');
+            detailName = document.getElementById('detailName');
+            detailAge = document.getElementById('detailAge');
+            detailCategory = document.getElementById('detailCategory');
+            detailAccessory = document.getElementById('detailAccessory');
+            detailDesc = document.getElementById('detailDesc');
+            detailCode = document.getElementById('detailCode');
+            showcaseSection = document.getElementById('showcaseSection');
+            stageHalo = document.getElementById('stageHalo');
+            zoomLabel = document.getElementById('zoomLabel');
+
+            bindControlEvents();
+            renderCategoryPills();
+            selectCharacter(selectedId);
+        }
+
+        if (document.readyState === 'loading') {
+            window.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    </script>
+</body>
+</html>
